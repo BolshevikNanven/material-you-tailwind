@@ -75,7 +75,7 @@ const buttonVariants = cva(
     },
 )
 
-const layerVariants = cva('absolute inset-0 rounded-[inherit] transition-all', {
+const layerVariants = cva('absolute inset-0 rounded-[inherit] transition-colors', {
     variants: {
         variant: {
             default: 'group-hover/button:bg-on-primary/8 group-active/button:bg-on-primary/10',

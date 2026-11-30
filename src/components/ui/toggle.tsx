@@ -77,7 +77,7 @@ const toggleVariants = cva(
     },
 )
 
-const layerVariants = cva('absolute inset-0 rounded-[inherit] transition-all', {
+const layerVariants = cva('absolute inset-0 rounded-[inherit] transition-colors', {
     variants: {
         variant: {
             default: 'group-hover/toggle:bg-on-surface-variant/8 group-active/toggle:bg-on-surface-variant/10',
@@ -107,6 +107,7 @@ function Toggle({
             data-slot='toggle'
             data-square={!!square}
             data-icon={!!icon}
+            data-size={size ?? 'md'}
             className={cn(toggleVariants({ variant, size, icon, square, className }))}
             {...props}
         >

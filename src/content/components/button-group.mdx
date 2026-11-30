@@ -36,6 +36,56 @@ import { Button } from '@/components/ui/button'
 </ButtonGroup>
 ```
 
+## Examples
+
+### Standard
+
+Standard groups keep each button's own shape. Pressing a button widens it and squeezes its neighbors, so the group keeps its width.
+
+<ComponentPreview>
+    <ButtonGroupStandardDemo />
+</ComponentPreview>
+
+### Sizes
+
+Corner radii follow the buttons' `size`, so keep every button in a group at the same size.
+
+<ComponentPreview>
+    <ButtonGroupSizesDemo />
+</ComponentPreview>
+
+### Shape morph
+
+Selected round toggles square up, and selected `square` toggles become fully round.
+
+<ComponentPreview>
+    <ButtonGroupShapeDemo />
+</ComponentPreview>
+
+### Single select
+
+Use `variant='connected'` with controlled toggles for a single choice. It replaces the segmented button.
+
+<ComponentPreview>
+    <ButtonGroupConnectedDemo />
+</ComponentPreview>
+
+### Multi select
+
+Each toggle in a connected group can be switched on and off independently.
+
+<ComponentPreview>
+    <ButtonGroupMultiSelectDemo />
+</ComponentPreview>
+
+### Icon buttons
+
+Icon-only toggles work in a standard group too. Give each one an `aria-label`, and label the group itself.
+
+<ComponentPreview>
+    <ButtonGroupIconDemo />
+</ComponentPreview>
+
 ## API Reference
 
 ### ButtonGroup
