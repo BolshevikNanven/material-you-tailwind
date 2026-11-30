@@ -42,16 +42,38 @@ const parseViewBox = (vb: string) => vb.split(' ').map(Number)
 
 const formatNumber = (value: number) => Number(value.toFixed(4)).toString()
 
+// 形状的面积重心（而非 viewBox 中心）才是视觉中心，例如五边形的重心偏下。
+// 以它为旋转/变形的中心，避免形状在旋转时出现晃动。
+const getCentroid = (d: string): [number, number] => {
+    const ring = interpolate(d, d, { string: false, maxSegmentLength: 0.5 })(
+        0,
+    ) as unknown as [number, number][]
+    let area = 0
+    let cx = 0
+    let cy = 0
+    for (let i = 0; i < ring.length; i++) {
+        const [x0, y0] = ring[i]
+        const [x1, y1] = ring[(i + 1) % ring.length]
+        const cross = x0 * y1 - x1 * y0
+        area += cross
+        cx += (x0 + x1) * cross
+        cy += (y0 + y1) * cross
+    }
+    area /= 2
+    return [cx / (6 * area), cy / (6 * area)]
+}
+
 const normalizePath = (d: string, viewBox: string) => {
-    const [minX, minY, width, height] = parseViewBox(viewBox)
+    const [width, height] = parseViewBox(viewBox).slice(2)
     const scale = NORMALIZED_SIZE / Math.max(width, height)
-    const offsetX = (NORMALIZED_SIZE - width * scale) / 2
-    const offsetY = (NORMALIZED_SIZE - height * scale) / 2
+    const [centroidX, centroidY] = getCentroid(d)
+    const offsetX = NORMALIZED_SIZE / 2 - centroidX * scale
+    const offsetY = NORMALIZED_SIZE / 2 - centroidY * scale
 
     const transformX = (value: number, isRelative: boolean) =>
-        isRelative ? value * scale : (value - minX) * scale + offsetX
+        isRelative ? value * scale : value * scale + offsetX
     const transformY = (value: number, isRelative: boolean) =>
-        isRelative ? value * scale : (value - minY) * scale + offsetY
+        isRelative ? value * scale : value * scale + offsetY
     const transformLength = (value: number) => value * scale
 
     const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:e[-+]?\d+)?/gi) ?? []
@@ -237,13 +259,12 @@ export function Loading({ duration = 680, contained, className, ...props }: Load
             <svg
                 ref={svgRef}
                 viewBox={currentShape.viewBox}
-                className='block size-full text-primary will-change-transform'
+                className='block size-full overflow-visible text-primary will-change-transform'
                 fill='currentColor'
                 preserveAspectRatio='xMidYMid meet'
                 style={{
                     transform: `rotate(${baseRotation}deg) scale(1)`,
-                    transformBox: 'fill-box',
-                    transformOrigin: 'center',
+                    transformOrigin: '50% 50%',
                 }}
             >
                 <path ref={pathRef} d={currentShape.d} />
