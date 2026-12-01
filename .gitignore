@@ -23,6 +23,9 @@
 /build
 /public/r/
 /registry.json
+/public/llms.txt
+/public/llms-full.txt
+/public/components/
 
 # misc
 .DS_Store

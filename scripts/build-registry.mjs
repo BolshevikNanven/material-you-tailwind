@@ -23,9 +23,7 @@ async function themeItem() {
     function variables(block) {
         if (!block) throw new Error('Missing Material theme block in globals.css')
         return Object.fromEntries(
-            block.nodes
-                .filter(node => node.type === 'decl')
-                .map(node => [node.prop.slice(2), node.value.replace(/\s+/g, ' ')]),
+            block.nodes.filter(node => node.type === 'decl').map(node => [node.prop.slice(2), node.value.replace(/\s+/g, ' ')]),
         )
     }
     return {
@@ -48,10 +46,34 @@ async function themeItem() {
     }
 }
 
+// Reads the flat frontmatter used by component docs: scalars, inline string arrays and one-level string maps.
+function frontmatter(doc) {
+    const block = doc.match(/^---\n([\s\S]*?)\n---/)[1]
+    const data = {}
+    let map = null
+    for (const line of block.split('\n')) {
+        const nested = line.match(/^\s+([\w-]+): (.+)$/)
+        if (nested && map) {
+            map[nested[1]] = JSON.parse(nested[2])
+            continue
+        }
+        const [, key, value] = line.match(/^([\w-]+):\s*(.*)$/)
+        map = null
+        if (!value) data[key] = map = {}
+        else if (value.startsWith('[')) data[key] = JSON.parse(value)
+        else data[key] = value.replace(/^(['"])(.*)\1$/, '$2')
+    }
+    return data
+}
+
 async function componentItem(name) {
     const path = `src/components/ui/${name}.tsx`
     const content = await readFile(path, 'utf8')
     const doc = await readFile(`${docsDir}/${name}.mdx`, 'utf8')
+    const { title, description, aliases = [], related = {} } = frontmatter(doc)
+    for (const slug of Object.keys(related)) {
+        if (!names.includes(slug)) throw new Error(`Unknown related component ${slug} in ${name}.mdx`)
+    }
     const source = ts.createSourceFile(path, content, ts.ScriptTarget.Latest)
     const dependencies = new Set()
     const registryDependencies = new Set([`${namespace}/material-theme`])
@@ -71,13 +93,27 @@ async function componentItem(name) {
     return {
         name,
         type: 'registry:ui',
-        title: doc.match(/^title: (.+)$/m)[1],
-        description: doc.match(/^description: (.+)$/m)[1].replace(/^(['"])(.*)\1$/, '$2'),
+        title,
+        description: aliases.length ? `${description} Also known as: ${aliases.join(', ')}.` : description,
         dependencies: [...dependencies].map(versioned),
         ...(dependencies.has('flubber') && { devDependencies: [versioned('@types/flubber')] }),
         registryDependencies: [...registryDependencies],
         files: [{ path, type: 'registry:ui' }],
+        meta: { summary: description, aliases, related, exports: exportedNames(source) },
     }
+}
+
+function exportedNames(source) {
+    const names = []
+    for (const statement of source.statements) {
+        if (ts.isExportDeclaration(statement) && !statement.isTypeOnly && statement.exportClause) {
+            names.push(...statement.exportClause.elements.filter(e => !e.isTypeOnly).map(e => e.name.text))
+        } else if (statement.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)) {
+            if (ts.isFunctionDeclaration(statement)) names.push(statement.name.text)
+            if (ts.isVariableStatement(statement)) names.push(...statement.declarationList.declarations.map(d => d.name.text))
+        }
+    }
+    return names
 }
 
 const registry = {

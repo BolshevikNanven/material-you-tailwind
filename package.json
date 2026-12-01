@@ -7,7 +7,7 @@
     "scripts": {
         "dev": "pnpm registry:build && node scripts/next.mjs dev",
         "build": "pnpm registry:build && node scripts/next.mjs build",
-        "registry:build": "node scripts/build-registry.mjs && shadcn build",
+        "registry:build": "node scripts/build-registry.mjs && shadcn build && node scripts/build-llms.mjs",
         "start": "next start",
         "lint": "eslint"
     },
