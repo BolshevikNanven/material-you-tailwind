@@ -4,7 +4,7 @@ Material You Tailwind is a set of Material Design 3 Expressive components for Re
 
 1. In a React 19 project with Tailwind CSS v4, run `npx shadcn@latest init` if there is no `components.json`.
 2. Register the registry once: `npx shadcn@latest registry add '@material-you=https://material.nanven.cn/r/{name}.json'`
-3. Add the theme before any component: `npx shadcn@latest add @material-you/material-theme`. It replaces the shadcn color variables with Material roles and adds elevation shadows, Material Symbols icons and animations.
+3. Add the theme before any component: `npx shadcn@latest add @material-you/material-theme`. It replaces the shadcn color variables with Material roles and adds elevation shadows and animations.
 4. Add components: `npx shadcn@latest add @material-you/button @material-you/text-field`
 5. Give the page a Material surface, for example `<body className="bg-surface-container text-on-surface">`. Dark mode is the `dark` class on `<html>`.
 
@@ -31,19 +31,27 @@ Always pair a fill with its `on-` color: `bg-primary text-on-primary`, `bg-prima
 
 ## Icons
 
-Icons are Material Symbols through the Iconify Tailwind plugin. Do not install `lucide-react` or another icon package.
+Components draw their own icons, such as the checkbox check or the menu chevron, as inline SVG, so no icon package is required. For icons you add yourself, use the icon library the project already has. Components size and color any `<i>` or `<svg>` icon placed inside them, so add `size-*` only to override.
+
+If the project has no icon library yet, Material Symbols through Iconify matches the Material look:
+
+```bash
+npm install -D @iconify/tailwind4 @iconify-json/material-symbols
+```
+
+Add `@plugin "@iconify/tailwind4";` to the global CSS, then:
 
 ```tsx
 <i className="icon-[material-symbols--search-rounded]" />
 <i className="icon-[material-symbols--favorite-outline-rounded] size-6 text-primary" />
 ```
 
-Names come from https://icon-sets.iconify.design/material-symbols/. Use the `-rounded` style; `-outline-rounded` is the unfilled version, for example for unselected navigation items. Components size icons placed inside them, so add `size-*` only to override.
+Names come from https://icon-sets.iconify.design/material-symbols/. Use the `-rounded` style; `-outline-rounded` is the unfilled version, for example for unselected navigation items.
 
 ## Component notes
 
 - Segmented button: `ButtonGroup variant="connected"` with `Toggle` children. The group only lays them out; control selection with each toggle's `pressed` and `onPressedChange`.
-- Icon-only button: `<Button icon aria-label="…"><i className="icon-[…]" /></Button>`. `Toggle` accepts `icon` too.
+- Icon-only button: `<Button icon aria-label="…">{icon}</Button>`. `Toggle` accepts `icon` too.
 - Snackbar or toast: render `<Snakebar />` once near the root, then call `toast({ message, action: { label, onClick }, closable })` from `@/components/ui/snakebar`. It does not take a plain string like sonner's `toast()`.
 - Navigation: `NavigationBar` at the bottom on compact screens and `NavigationRail` at the side on larger screens. A responsive app usually renders both and switches at a breakpoint.
 - Ripple and state layers are built into interactive components. Use `Ripple` only for custom clickable surfaces.

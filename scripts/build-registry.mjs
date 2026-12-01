@@ -30,8 +30,8 @@ async function themeItem() {
         name: 'material-theme',
         type: 'registry:theme',
         title: 'Material You theme',
-        description: 'Material color roles, elevation shadows, icons and animations for Tailwind CSS v4.',
-        dependencies: ['tw-animate-css', '@iconify/tailwind4', '@iconify-json/material-symbols'].map(versioned),
+        description: 'Material color roles, elevation shadows and animations for Tailwind CSS v4.',
+        dependencies: ['tw-animate-css'].map(versioned),
         cssVars: {
             theme: variables(
                 css.nodes.find(node => node.type === 'atrule' && node.name === 'theme' && node.params === 'inline'),
@@ -41,7 +41,6 @@ async function themeItem() {
         },
         css: {
             '@import "tw-animate-css"': {},
-            '@plugin "@iconify/tailwind4"': {},
         },
     }
 }

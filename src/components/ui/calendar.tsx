@@ -25,6 +25,47 @@ import { cn } from '@/lib/utils'
 import { Button } from './button'
 import { Ripple } from './ripple'
 
+// Material Symbols (Apache License 2.0), inlined so the component needs no icon package.
+function ArrowDropDownIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='M11.475 14.475L7.85 10.85q-.075-.075-.112-.162T7.7 10.5q0-.2.138-.35T8.2 10h7.6q.225 0 .363.15t.137.35q0 .05-.15.35l-3.625 3.625q-.125.125-.25.175T12 14.7t-.275-.05t-.25-.175' />
+        </svg>
+    )
+}
+
+function CheckIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='m9.55 15.15l8.475-8.475q.3-.3.7-.3t.7.3t.3.713t-.3.712l-9.175 9.2q-.3.3-.7.3t-.7-.3L4.55 13q-.3-.3-.288-.712t.313-.713t.713-.3t.712.3z' />
+        </svg>
+    )
+}
+
+function ChevronLeftIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='m10.8 12l3.9 3.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275l-4.6-4.6q-.15-.15-.212-.325T8.425 12t.063-.375t.212-.325l4.6-4.6q.275-.275.7-.275t.7.275t.275.7t-.275.7z' />
+        </svg>
+    )
+}
+
+function ChevronRightIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='M12.6 12L8.7 8.1q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.6 4.6q.15.15.213.325t.062.375t-.062.375t-.213.325l-4.6 4.6q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7z' />
+        </svg>
+    )
+}
+
+function EditIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='M4 21q-.425 0-.712-.288T3 20v-2.425q0-.4.15-.763t.425-.637L16.2 3.575q.3-.275.663-.425t.762-.15t.775.15t.65.45L20.425 5q.3.275.437.65T21 6.4q0 .4-.138.763t-.437.662l-12.6 12.6q-.275.275-.638.425t-.762.15zM17.6 7.8L19 6.4L17.6 5l-1.4 1.4z' />
+        </svg>
+    )
+}
+
 type CalendarView = 'day' | 'month' | 'year'
 type CalendarSelectionValue = Date | DateRange | undefined
 
@@ -249,7 +290,7 @@ function CalendarHeader({
                 <p className='min-w-0 flex-1 text-[32px] leading-12'>{headline}</p>
                 {showVariantToggle && (
                     <CalendarIconButton label='Toggle calendar variant' onClick={onVariantToggle}>
-                        <i className='icon-[material-symbols--edit-rounded]' />
+                        <EditIcon />
                     </CalendarIconButton>
                 )}
             </div>
@@ -675,10 +716,10 @@ function CalendarSelectionRow() {
             </CalendarMenuButton>
             <div className='flex items-center'>
                 <CalendarIconButton label='Previous month' onClick={() => setDisplayMonth(dateLib.addMonths(displayMonth, -1))}>
-                    <i className='icon-[material-symbols--chevron-left-rounded]' />
+                    <ChevronLeftIcon />
                 </CalendarIconButton>
                 <CalendarIconButton label='Next month' onClick={() => setDisplayMonth(dateLib.addMonths(displayMonth, 1))}>
-                    <i className='icon-[material-symbols--chevron-right-rounded]' />
+                    <ChevronRightIcon />
                 </CalendarIconButton>
             </div>
         </div>
@@ -692,24 +733,24 @@ function DockedSelectionRow() {
         <div className='flex h-16 items-center justify-between'>
             <div className='flex items-center justify-center'>
                 <CalendarIconButton label='Previous month' onClick={() => setDisplayMonth(dateLib.addMonths(displayMonth, -1))}>
-                    <i className='icon-[material-symbols--chevron-left-rounded]' />
+                    <ChevronLeftIcon />
                 </CalendarIconButton>
                 <CalendarMenuButton onClick={() => setView(view === 'month' ? 'day' : 'month')} expanded={view === 'month'}>
                     {formatMonthName(displayMonth, dateLib, 'short', dayPickerProps.formatters)}
                 </CalendarMenuButton>
                 <CalendarIconButton label='Next month' onClick={() => setDisplayMonth(dateLib.addMonths(displayMonth, 1))}>
-                    <i className='icon-[material-symbols--chevron-right-rounded]' />
+                    <ChevronRightIcon />
                 </CalendarIconButton>
             </div>
             <div className='flex items-center justify-center'>
                 <CalendarIconButton label='Previous year' onClick={() => setDisplayMonth(dateLib.setYear(displayMonth, dateLib.getYear(displayMonth) - 1))}>
-                    <i className='icon-[material-symbols--chevron-left-rounded]' />
+                    <ChevronLeftIcon />
                 </CalendarIconButton>
                 <CalendarMenuButton onClick={() => setView(view === 'year' ? 'day' : 'year')} expanded={view === 'year'}>
                     {formatYear(dateLib.getYear(displayMonth), dateLib, dayPickerProps.formatters)}
                 </CalendarMenuButton>
                 <CalendarIconButton label='Next year' onClick={() => setDisplayMonth(dateLib.setYear(displayMonth, dateLib.getYear(displayMonth) + 1))}>
-                    <i className='icon-[material-symbols--chevron-right-rounded]' />
+                    <ChevronRightIcon />
                 </CalendarIconButton>
             </div>
         </div>
@@ -801,7 +842,7 @@ function DockedListItem({
             {...props}
         >
             <span className='flex size-6 shrink-0 items-center justify-center'>
-                {selected && <i className='icon-[material-symbols--check-rounded]' />}
+                {selected && <CheckIcon />}
             </span>
             <span className='min-w-66'>{children}</span>
         </button>
@@ -1100,7 +1141,7 @@ function CalendarIconButton({
             type='button'
             aria-label={label}
             className={cn(
-                'group relative flex h-12 shrink-0 items-center justify-center rounded-full text-on-surface-variant outline-none transition-colors hover:bg-on-surface-variant/8 focus-visible:ring-2 focus-visible:ring-primary active:bg-on-surface-variant/10 [&_i]:size-6',
+                'group relative flex h-12 shrink-0 items-center justify-center rounded-full text-on-surface-variant outline-none transition-colors hover:bg-on-surface-variant/8 focus-visible:ring-2 focus-visible:ring-primary active:bg-on-surface-variant/10 [&_:is(i,svg)]:size-6',
                 wide ? 'w-13' : 'w-12',
                 square && 'rounded-lg',
             )}
@@ -1127,9 +1168,9 @@ function CalendarMenuButton({
         >
             <span>{children}</span>
             {!props.disabled && (
-                <i
+                <ArrowDropDownIcon
                     className={cn(
-                        'icon-[material-symbols--arrow-drop-down-rounded] size-4.5 transition-transform',
+                        'size-4.5 transition-transform',
                         expanded && 'rotate-180',
                     )}
                 />

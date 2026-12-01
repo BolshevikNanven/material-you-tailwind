@@ -6,6 +6,15 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { cn } from '@/lib/utils'
 import { Button } from './button'
 
+// Material Symbols (Apache License 2.0), inlined so the component needs no icon package.
+function CloseIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='m12 13.4l-4.9 4.9q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7l4.9-4.9l-4.9-4.9q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.9 4.9l4.9-4.9q.275-.275.7-.275t.7.275t.275.7t-.275.7L13.4 12l4.9 4.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z' />
+        </svg>
+    )
+}
+
 type SheetSide = 'bottom' | 'left' | 'right'
 type SheetValue = 'hidden' | 'partiallyExpanded' | 'expanded'
 type SheetAnchors = Partial<Record<SheetValue, number>>
@@ -553,7 +562,7 @@ function SheetCloseButton({ className, children, ...props }: React.ComponentProp
                 className={cn('ml-auto text-on-surface-variant', className)}
                 {...props}
             >
-                {children ?? <i className='icon-[material-symbols--close-rounded] size-6' />}
+                {children ?? <CloseIcon className='size-6' />}
             </Button>
         </DialogPrimitive.Close>
     )

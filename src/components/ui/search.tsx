@@ -6,6 +6,23 @@ import { cva } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import { ListItem } from './list'
 
+// Material Symbols (Apache License 2.0), inlined so the component needs no icon package.
+function ArrowBackIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='m7.825 13l4.9 4.9q.3.3.288.7t-.313.7q-.3.275-.7.288t-.7-.288l-6.6-6.6q-.15-.15-.213-.325T4.426 12t.063-.375t.212-.325l6.6-6.6q.275-.275.688-.275t.712.275q.3.3.3.713t-.3.712L7.825 11H19q.425 0 .713.288T20 12t-.288.713T19 13z' />
+        </svg>
+    )
+}
+
+function CloseIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='m12 13.4l-4.9 4.9q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7l4.9-4.9l-4.9-4.9q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.9 4.9l4.9-4.9q.275-.275.7-.275t.7.275t.275.7t-.275.7L13.4 12l4.9 4.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z' />
+        </svg>
+    )
+}
+
 type SearchVariant = 'docked' | 'fullscreen'
 
 type SearchContextValue = {
@@ -258,7 +275,7 @@ type SearchTriggerProps = Omit<React.ComponentProps<'form'>, 'onSubmit'> & {
 
 const triggerContentClassName = [
     'relative z-10 flex h-full w-full items-center gap-1 px-1',
-    '[&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:flex [&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:size-12 [&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:shrink-0 [&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:items-center [&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:justify-center [&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:rounded-full [&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:text-on-surface-variant [&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:[&_i:not([class*=size-])]:size-6',
+    '[&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:flex [&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:size-12 [&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:shrink-0 [&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:items-center [&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:justify-center [&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:rounded-full [&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:text-on-surface-variant [&>:is([data-slot=search-button],[data-slot=search-icon],[data-slot=search-leading],[data-slot=search-trailing])]:[&_:is(i,svg):not([class*=size-])]:size-6',
     '[&>:is([data-slot=search-button],button[data-slot=search-leading],button[data-slot=search-trailing])]:cursor-pointer [&>:is([data-slot=search-button],button[data-slot=search-leading],button[data-slot=search-trailing])]:hover:bg-on-surface-variant/8 [&>:is([data-slot=search-button],button[data-slot=search-leading],button[data-slot=search-trailing])]:active:bg-on-surface-variant/10',
     '[&>[data-slot=avatar]]:mx-2 [&>[data-slot=avatar]]:size-[30px] [&>[data-slot=avatar]]:bg-primary [&>[data-slot=avatar-fallback]]:text-on-primary',
 ]
@@ -326,7 +343,7 @@ function SearchTrigger({ className, children, onClick, onFocusCapture, onSearch,
                   aria-label='Close search'
                   onClick={handleClose}
               >
-                  <i className='icon-[material-symbols--arrow-back-rounded]' />
+                  <ArrowBackIcon />
               </button>,
               inputChild ?? <SearchInput key='search-input' />,
               <button
@@ -336,7 +353,7 @@ function SearchTrigger({ className, children, onClick, onFocusCapture, onSearch,
                   aria-label='Clear search'
                   onClick={handleClear}
               >
-                  <i className='icon-[material-symbols--close-rounded]' />
+                  <CloseIcon />
               </button>,
           ]
         : React.Children.toArray(children)

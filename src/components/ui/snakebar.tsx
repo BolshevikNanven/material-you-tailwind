@@ -1,7 +1,17 @@
 'use client'
 
+import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { toast as sonnerToast, Toaster as Sonner, type ToasterProps } from 'sonner'
+
+// Material Symbols (Apache License 2.0), inlined so the component needs no icon package.
+function CloseIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='m12 13.4l-4.9 4.9q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7l4.9-4.9l-4.9-4.9q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.9 4.9l4.9-4.9q.275-.275.7-.275t.7.275t.275.7t-.275.7L13.4 12l4.9 4.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z' />
+        </svg>
+    )
+}
 
 interface ToastProps {
     id: string | number
@@ -35,7 +45,7 @@ function toast({ message, action, closable }: Omit<ToastProps, 'id'>) {
                     className='m-1 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-inverse-on-surface hover:bg-inverse-on-surface/8 active:bg-inverse-on-surface/10'
                     onClick={() => sonnerToast.dismiss(id)}
                 >
-                    <i className='icon-[material-symbols--close-rounded] size-4' />
+                    <CloseIcon className='size-4' />
                 </button>
             )}
         </div>

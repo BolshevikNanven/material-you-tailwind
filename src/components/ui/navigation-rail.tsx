@@ -8,6 +8,23 @@ import { Ripple } from './ripple'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Slot } from '@radix-ui/react-slot'
 
+// Material Symbols (Apache License 2.0), inlined so the component needs no icon package.
+function MenuOpenIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='M4 18q-.425 0-.712-.288T3 17t.288-.712T4 16h11q.425 0 .713.288T16 17t-.288.713T15 18zm14.9-1.7l-3.6-3.6q-.3-.3-.3-.7t.3-.7l3.6-3.6q.275-.275.7-.275t.7.275t.275.7t-.275.7L17.4 12l2.9 2.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275M4 13q-.425 0-.712-.288T3 12t.288-.712T4 11h8q.425 0 .713.288T13 12t-.288.713T12 13zm0-5q-.425 0-.712-.288T3 7t.288-.712T4 6h11q.425 0 .713.288T16 7t-.288.713T15 8z' />
+        </svg>
+    )
+}
+
+function MenuIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='M4 18q-.425 0-.712-.288T3 17t.288-.712T4 16h16q.425 0 .713.288T21 17t-.288.713T20 18zm0-5q-.425 0-.712-.288T3 12t.288-.712T4 11h16q.425 0 .713.288T21 12t-.288.713T20 13zm0-5q-.425 0-.712-.288T3 7t.288-.712T4 6h16q.425 0 .713.288T21 7t-.288.713T20 8z' />
+        </svg>
+    )
+}
+
 export type NavigationVariant = 'persistent' | 'modal' | 'hidden'
 
 interface NavigationContextValue {
@@ -76,7 +93,7 @@ const NavigationRailItem = React.memo(function NavigationRailItem({
             <span
                 data-active={!!active}
                 className={cn(
-                    'flex items-center justify-center text-on-secondary-container transition-colors *:[i]:size-6',
+                    'flex items-center justify-center text-on-secondary-container transition-colors [&>:is(i,svg)]:size-6',
                     !expanded &&
                         'h-8 w-14 rounded-2xl group-hover/navigation-rail-item:bg-on-secondary-container/8 group-active/navigation-rail-item:bg-on-secondary-container/10',
                 )}
@@ -254,12 +271,7 @@ const NavigationRailTrigger = React.memo(function NavigationRailTrigger({
             {...props}
         >
             <Ripple />
-            <i
-                className={cn(
-                    'm-auto size-6',
-                    expanded ? 'icon-[material-symbols--menu-open-rounded]' : 'icon-[material-symbols--menu-rounded]',
-                )}
-            />
+            {expanded ? <MenuOpenIcon className='m-auto size-6' /> : <MenuIcon className='m-auto size-6' />}
         </div>
     )
 })

@@ -8,6 +8,31 @@ import { Ripple } from './ripple'
 import { ScrollField } from './scroll-field'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 
+// Material Symbols (Apache License 2.0), inlined so the component needs no icon package.
+function KeyboardIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='M4 19q-.825 0-1.412-.587T2 17V7q0-.825.588-1.412T4 5h16q.825 0 1.413.588T22 7v10q0 .825-.587 1.413T20 19zm5-3h6q.425 0 .713-.288T16 15t-.288-.712T15 14H9q-.425 0-.712.288T8 15t.288.713T9 16m-3-6q.425 0 .713-.288T7 9t-.288-.712T6 8t-.712.288T5 9t.288.713T6 10m3 0q.425 0 .713-.288T10 9t-.288-.712T9 8t-.712.288T8 9t.288.713T9 10m3 0q.425 0 .713-.288T13 9t-.288-.712T12 8t-.712.288T11 9t.288.713T12 10m3 0q.425 0 .713-.288T16 9t-.288-.712T15 8t-.712.288T14 9t.288.713T15 10m3 0q.425 0 .713-.288T19 9t-.288-.712T18 8t-.712.288T17 9t.288.713T18 10M6 13q.425 0 .713-.288T7 12t-.288-.712T6 11t-.712.288T5 12t.288.713T6 13m3 0q.425 0 .713-.288T10 12t-.288-.712T9 11t-.712.288T8 12t.288.713T9 13m3 0q.425 0 .713-.288T13 12t-.288-.712T12 11t-.712.288T11 12t.288.713T12 13m3 0q.425 0 .713-.288T16 12t-.288-.712T15 11t-.712.288T14 12t.288.713T15 13m3 0q.425 0 .713-.288T19 12t-.288-.712T18 11t-.712.288T17 12t.288.713T18 13' />
+        </svg>
+    )
+}
+
+function ScheduleIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='M13 11.6V8q0-.425-.288-.712T12 7t-.712.288T11 8v3.975q0 .2.075.388t.225.337l3.3 3.3q.275.275.7.275T16 16t.275-.7t-.275-.7zM12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12t.788-3.9t2.137-3.175T8.1 2.788T12 2t3.9.788t3.175 2.137T21.213 8.1T22 12t-.788 3.9t-2.137 3.175t-3.175 2.138T12 22' />
+        </svg>
+    )
+}
+
+function SwipeVerticalIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='M4.025 20.5q-1.475-1.8-2.25-3.975T1 12t.775-4.525T4.025 3.5H2.75q-.325 0-.537-.213T2 2.75t.213-.537T2.75 2H6q.425 0 .713.288T7 3v3.25q0 .325-.213.538T6.25 7t-.537-.213T5.5 6.25V4.1Q4.05 5.75 3.275 7.775T2.5 12t.775 4.225T5.5 19.9v-2.15q0-.325.213-.537T6.25 17t.538.213t.212.537V21q0 .425-.288.713T6 22H2.75q-.325 0-.537-.213T2 21.25t.213-.537t.537-.213zm12.425.325q-.575.2-1.162.188t-1.138-.288L8.5 18.1q-.375-.175-.525-.562T8 16.775l.05-.1q.25-.5.7-.812t1-.363l1.7-.125L8.65 7.7q-.15-.4.025-.763t.575-.512t.762.025t.513.575l2.4 6.575l.95-.35l-.925-2.575q-.15-.4-.025-.888t.525-.637t.762.025t.513.575l1.025 2.825l.925-.35L16 10.35q-.15-.4.025-.762t.575-.513t.762.025t.513.575l.675 1.875l.95-.35q-.15-.4.025-.762t.575-.513t.762.025t.513.575l1.375 3.75q.575 1.575-.113 3.063T20.375 19.4z' />
+        </svg>
+    )
+}
+
 type TimePickerValue = { hour: number; minute: number }
 type TimePickerMode = 'clock' | 'input' | 'scroll'
 type TimePickerSelection = 'hour' | 'minute'
@@ -908,11 +933,7 @@ function TimePickerModeToggle({ className, onClick, ...props }: React.ComponentP
         : returnMode === 'scroll'
           ? 'Switch to scroll mode'
           : 'Switch to clock mode'
-    const icon = toInput
-        ? 'icon-[material-symbols--keyboard-rounded]'
-        : returnMode === 'scroll'
-          ? 'icon-[material-symbols--swipe-vertical-rounded]'
-          : 'icon-[material-symbols--schedule-rounded]'
+    const Icon = toInput ? KeyboardIcon : returnMode === 'scroll' ? SwipeVerticalIcon : ScheduleIcon
 
     return (
         <Tooltip>
@@ -934,7 +955,7 @@ function TimePickerModeToggle({ className, onClick, ...props }: React.ComponentP
                 >
                     <span className='absolute inset-0 rounded-[inherit] bg-on-surface-variant opacity-0 transition-opacity group-hover/mode:opacity-8 group-active/mode:opacity-10' />
                     <Ripple />
-                    <i className={cn('relative size-6', icon)} />
+                    <Icon className='relative size-6' />
                 </button>
             </TooltipTrigger>
             <TooltipContent side='top'>{label}</TooltipContent>

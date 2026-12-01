@@ -139,7 +139,7 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
                         </fieldset>
                     )}
                     {startIcon && (
-                        <div className='flex h-12 w-12 shrink-0 items-center justify-center text-on-surface-variant [&_i:not([class*=size-])]:size-5'>
+                        <div className='flex h-12 w-12 shrink-0 items-center justify-center text-on-surface-variant [&_:is(i,svg):not([class*=size-])]:size-5'>
                             {startIcon}
                         </div>
                     )}
@@ -175,7 +175,7 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
                     </div>
 
                     {endIcon && (
-                        <div className='flex h-12 w-12 shrink-0 items-center justify-center text-on-surface-variant [&_i:not([class*=size-])]:size-5'>
+                        <div className='flex h-12 w-12 shrink-0 items-center justify-center text-on-surface-variant [&_:is(i,svg):not([class*=size-])]:size-5'>
                             {endIcon}
                         </div>
                     )}

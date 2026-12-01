@@ -6,6 +6,23 @@ import * as SwitchPrimitive from '@radix-ui/react-switch'
 import { cn } from '@/lib/utils'
 import { Ripple } from './ripple'
 
+// Material Symbols (Apache License 2.0), inlined so the component needs no icon package.
+function CheckIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='m9.55 15.15l8.475-8.475q.3-.3.7-.3t.7.3t.3.713t-.3.712l-9.175 9.2q-.3.3-.7.3t-.7-.3L4.55 13q-.3-.3-.288-.712t.313-.713t.713-.3t.712.3z' />
+        </svg>
+    )
+}
+
+function CloseIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='m12 13.4l-4.9 4.9q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7l4.9-4.9l-4.9-4.9q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.9 4.9l4.9-4.9q.275-.275.7-.275t.7.275t.275.7t-.275.7L13.4 12l4.9 4.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z' />
+        </svg>
+    )
+}
+
 type SwitchProps = React.ComponentProps<typeof SwitchPrimitive.Root> & {
     icon?: boolean
 }
@@ -94,16 +111,16 @@ function Switch({ className, icon = false, disabled, ...props }: SwitchProps) {
             >
                 {icon && (
                     <>
-                        <i
+                        <CheckIcon
                             className={cn(
                                 ['hidden size-4'],
-                                'icon-[material-symbols--check-rounded] group-data-[state=checked]/switch:block',
+                                'group-data-[state=checked]/switch:block',
                             )}
                         />
-                        <i
+                        <CloseIcon
                             className={cn(
                                 ['hidden size-4'],
-                                'icon-[material-symbols--close-rounded] group-data-[state=unchecked]/switch:block',
+                                'group-data-[state=unchecked]/switch:block',
                             )}
                         />
                     </>

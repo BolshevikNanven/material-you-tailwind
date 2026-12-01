@@ -7,6 +7,31 @@ import { Slot, Slottable } from '@radix-ui/react-slot'
 import { cn } from '@/lib/utils'
 import { Ripple } from './ripple'
 
+// Material Symbols (Apache License 2.0), inlined so the component needs no icon package.
+function DragHandleIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='M5 15q-.425 0-.712-.288T4 14t.288-.712T5 13h14q.425 0 .713.288T20 14t-.288.713T19 15zm0-4q-.425 0-.712-.288T4 10t.288-.712T5 9h14q.425 0 .713.288T20 10t-.288.713T19 11z' />
+        </svg>
+    )
+}
+
+function KeyboardArrowDownIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='M12 14.975q-.2 0-.375-.062T11.3 14.7l-4.6-4.6q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l3.9 3.9l3.9-3.9q.275-.275.7-.275t.7.275t.275.7t-.275.7l-4.6 4.6q-.15.15-.325.213t-.375.062' />
+        </svg>
+    )
+}
+
+function MoreVertIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='M12 20q-.825 0-1.412-.587T10 18t.588-1.412T12 16t1.413.588T14 18t-.587 1.413T12 20m0-6q-.825 0-1.412-.587T10 12t.588-1.412T12 10t1.413.588T14 12t-.587 1.413T12 14m0-6q-.825 0-1.412-.587T10 6t.588-1.412T12 4t1.413.588T14 6t-.587 1.413T12 8' />
+        </svg>
+    )
+}
+
 type ListVariant = 'standard' | 'segmented'
 
 type ListContextValue = {
@@ -296,7 +321,7 @@ function ListItemLeading({ className, ...props }: React.ComponentProps<'div'>) {
             inert={inert}
             data-slot='list-item-leading'
             className={cn(
-                "relative flex shrink-0 items-center justify-center text-(--list-item-variant) [&>i:not([class*='size-'])]:size-5",
+                "relative flex shrink-0 items-center justify-center text-(--list-item-variant) [&>:is(i,svg):not([class*='size-'])]:size-5",
                 className,
             )}
             {...props}
@@ -350,7 +375,7 @@ function ListItemTrailing({ className, ...props }: React.ComponentProps<'div'>) 
             inert={inert}
             data-slot='list-item-trailing'
             className={cn(
-                "relative flex shrink-0 items-center gap-2 text-(--list-item-variant) [&>i:not([class*='size-'])]:size-5",
+                "relative flex shrink-0 items-center gap-2 text-(--list-item-variant) [&>:is(i,svg):not([class*='size-'])]:size-5",
                 className,
             )}
             {...props}
@@ -407,7 +432,7 @@ function ListItemDragHandle({
             }}
             {...props}
         >
-            <i className='icon-[material-symbols--drag-handle-rounded] size-5' />
+            <DragHandleIcon className='size-5' />
         </button>
     )
 }
@@ -500,9 +525,9 @@ function ListCollapsibleIndicator({ className, ...props }: React.ComponentProps<
             )}
             {...props}
         >
-            <i
+            <KeyboardArrowDownIcon
                 className={cn(
-                    'icon-[material-symbols--keyboard-arrow-down-rounded] size-5 transition-transform duration-200',
+                    'size-5 transition-transform duration-200',
                     open && 'rotate-180',
                 )}
             />
@@ -715,7 +740,7 @@ function ListItemRevealAction({
             data-slot='list-item-reveal-action'
             data-variant={variant}
             className={cn(
-                "group/reveal-action relative flex min-w-0 flex-1 cursor-pointer items-center justify-center overflow-hidden rounded-full outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-inset [&_i]:shrink-0 [&_i]:opacity-(--list-reveal-icon-opacity) [&_i:not([class*='size-'])]:size-6",
+                "group/reveal-action relative flex min-w-0 flex-1 cursor-pointer items-center justify-center overflow-hidden rounded-full outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-inset [&_:is(i,svg)]:shrink-0 [&_:is(i,svg)]:opacity-(--list-reveal-icon-opacity) [&_:is(i,svg):not([class*='size-'])]:size-6",
                 variant === 'tonal' && 'bg-secondary-container text-on-secondary-container',
                 variant === 'filled' && 'bg-primary text-on-primary',
                 className,
@@ -750,7 +775,7 @@ function ListItemRevealTrigger({
             data-slot='list-item-reveal-trigger'
             data-state={open ? 'open' : 'closed'}
             className={cn(
-                "relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--list-item-variant) outline-none focus-visible:ring-2 focus-visible:ring-secondary [&_i:not([class*='size-'])]:size-5",
+                "relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--list-item-variant) outline-none focus-visible:ring-2 focus-visible:ring-secondary [&_:is(i,svg):not([class*='size-'])]:size-5",
                 className,
             )}
             onClick={event => {
@@ -760,7 +785,7 @@ function ListItemRevealTrigger({
             }}
             {...props}
         >
-            {children ?? <i className='icon-[material-symbols--more-vert]' />}
+            {children ?? <MoreVertIcon />}
         </button>
     )
 }

@@ -23,7 +23,9 @@ function NavigationBarItem({
             />
             <span
                 data-slot='nav-bar-item-icon'
-                className={cn('flex items-center justify-center text-on-secondary-container transition-colors *:[i]:size-6')}
+                className={cn(
+                    'flex items-center justify-center text-on-secondary-container transition-colors [&>:is(i,svg)]:size-6',
+                )}
             >
                 {icon}
             </span>

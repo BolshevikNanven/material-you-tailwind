@@ -6,6 +6,31 @@ import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
 import { cn } from '@/lib/utils'
 import { Ripple } from './ripple'
 
+// Material Symbols (Apache License 2.0), inlined so the component needs no icon package.
+function CheckIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='m9.55 15.15l8.475-8.475q.3-.3.7-.3t.7.3t.3.713t-.3.712l-9.175 9.2q-.3.3-.7.3t-.7-.3L4.55 13q-.3-.3-.288-.712t.313-.713t.713-.3t.712.3z' />
+        </svg>
+    )
+}
+
+function ChevronRightIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='M12.6 12L8.7 8.1q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.6 4.6q.15.15.213.325t.062.375t-.062.375t-.213.325l-4.6 4.6q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7z' />
+        </svg>
+    )
+}
+
+function CircleIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12t.788-3.9t2.137-3.175T8.1 2.788T12 2t3.9.788t3.175 2.137T21.213 8.1T22 12t-.788 3.9t-2.137 3.175t-3.175 2.138T12 22' />
+        </svg>
+    )
+}
+
 const DropdownMenuCompactContext = React.createContext(false)
 
 type DropdownMenuContentProps = React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
@@ -81,7 +106,7 @@ function DropdownMenuItem({
             data-inset={inset}
             data-compact={compact ? '' : undefined}
             className={cn(
-                "relative flex h-11 cursor-default items-center gap-2 overflow-hidden rounded-sm px-3 text-sm outline-hidden transition-colors select-none hover:bg-on-surface/8 focus:bg-on-surface/8 data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:pl-10 [&_i]:pointer-events-none [&_i]:shrink-0 [&_i:not([class*='size-'])]:mx-0.5 [&_i:not([class*='size-'])]:size-4",
+                "relative flex h-11 cursor-default items-center gap-2 overflow-hidden rounded-sm px-3 text-sm outline-hidden transition-colors select-none hover:bg-on-surface/8 focus:bg-on-surface/8 data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:pl-10 [&_:is(i,svg)]:pointer-events-none [&_:is(i,svg)]:shrink-0 [&_:is(i,svg):not([class*='size-'])]:mx-0.5 [&_:is(i,svg):not([class*='size-'])]:size-4",
                 compact && 'h-9 gap-1.5 px-2 data-inset:pl-8',
                 className,
             )}
@@ -106,9 +131,9 @@ function DropdownMenuCheckboxItem({
             data-slot='dropdown-menu-checkbox-item'
             data-compact={compact ? '' : undefined}
             className={cn(
-                "relative flex h-11 cursor-default items-center gap-2 overflow-hidden rounded-sm px-3 pl-10 text-sm outline-hidden transition-colors select-none hover:bg-on-surface/8 focus:bg-on-surface/8 data-disabled:pointer-events-none data-disabled:opacity-50 [&_i]:pointer-events-none [&_i]:shrink-0 [&_i]:text-on-surface-variant [&_i:not([class*='size-'])]:size-5",
+                "relative flex h-11 cursor-default items-center gap-2 overflow-hidden rounded-sm px-3 pl-10 text-sm outline-hidden transition-colors select-none hover:bg-on-surface/8 focus:bg-on-surface/8 data-disabled:pointer-events-none data-disabled:opacity-50 [&_:is(i,svg)]:pointer-events-none [&_:is(i,svg)]:shrink-0 [&_:is(i,svg)]:text-on-surface-variant [&_:is(i,svg):not([class*='size-'])]:size-5",
                 'data-[state=checked]:rounded-lg data-[state=checked]:bg-tertiary-container data-[state=checked]:text-on-tertiary-container',
-                compact && "h-9 gap-1.5 px-2 pl-8 data-[state=checked]:rounded-md [&_i:not([class*='size-'])]:size-4",
+                compact && "h-9 gap-1.5 px-2 pl-8 data-[state=checked]:rounded-md [&_:is(i,svg):not([class*='size-'])]:size-4",
                 className,
             )}
             checked={checked}
@@ -121,7 +146,7 @@ function DropdownMenuCheckboxItem({
                 )}
             >
                 <DropdownMenuPrimitive.ItemIndicator asChild>
-                    <i className={cn('icon-[material-symbols--check-rounded] size-4', compact && 'size-3.5')} />
+                    <CheckIcon className={cn('size-4', compact && 'size-3.5')} />
                 </DropdownMenuPrimitive.ItemIndicator>
             </span>
             <Ripple className='rounded-sm' />
@@ -159,9 +184,9 @@ function DropdownMenuRadioItem({
             data-slot='dropdown-menu-radio-item'
             data-compact={compact ? '' : undefined}
             className={cn(
-                "relative flex h-11 cursor-default items-center gap-2 overflow-hidden rounded-sm px-3 pl-10 text-sm outline-hidden transition-colors select-none hover:bg-on-surface/8 focus:bg-on-surface/8 data-disabled:pointer-events-none data-disabled:opacity-50 [&_i]:pointer-events-none [&_i]:shrink-0 [&_i]:text-on-surface-variant [&_i:not([class*='size-'])]:size-5",
+                "relative flex h-11 cursor-default items-center gap-2 overflow-hidden rounded-sm px-3 pl-10 text-sm outline-hidden transition-colors select-none hover:bg-on-surface/8 focus:bg-on-surface/8 data-disabled:pointer-events-none data-disabled:opacity-50 [&_:is(i,svg)]:pointer-events-none [&_:is(i,svg)]:shrink-0 [&_:is(i,svg)]:text-on-surface-variant [&_:is(i,svg):not([class*='size-'])]:size-5",
                 'data-[state=checked]:rounded-lg data-[state=checked]:bg-tertiary-container data-[state=checked]:text-on-tertiary-container',
-                compact && "h-9 gap-1.5 px-2 pl-8 data-[state=checked]:rounded-md [&_i:not([class*='size-'])]:size-4",
+                compact && "h-9 gap-1.5 px-2 pl-8 data-[state=checked]:rounded-md [&_:is(i,svg):not([class*='size-'])]:size-4",
                 className,
             )}
             {...props}
@@ -173,7 +198,7 @@ function DropdownMenuRadioItem({
                 )}
             >
                 <DropdownMenuPrimitive.ItemIndicator asChild>
-                    <i className='icon-[material-symbols--circle] size-2' />
+                    <CircleIcon className='size-2' />
                 </DropdownMenuPrimitive.ItemIndicator>
             </span>
             <Ripple className='rounded-sm' />
@@ -252,14 +277,14 @@ function DropdownMenuSubTrigger({
             data-inset={inset}
             data-compact={compact ? '' : undefined}
             className={cn(
-                "flex h-11 cursor-default items-center rounded-sm px-3 text-sm outline-hidden select-none hover:bg-on-surface/8 focus:bg-on-surface/8 data-[inset]:pl-10 data-[state=open]:bg-on-surface/8 [&_i]:pointer-events-none [&_i]:shrink-0 [&_i:not([class*='size-'])]:size-4 [&_i:not([class*='text-'])]:text-on-surface-variant",
+                "flex h-11 cursor-default items-center rounded-sm px-3 text-sm outline-hidden select-none hover:bg-on-surface/8 focus:bg-on-surface/8 data-[inset]:pl-10 data-[state=open]:bg-on-surface/8 [&_:is(i,svg)]:pointer-events-none [&_:is(i,svg)]:shrink-0 [&_:is(i,svg):not([class*='size-'])]:size-4 [&_:is(i,svg):not([class*='text-'])]:text-on-surface-variant",
                 compact && 'h-9 px-2 data-[inset]:pl-8',
                 className,
             )}
             {...props}
         >
             {children}
-            <i className='ml-auto icon-[material-symbols--chevron-right-rounded]' />
+            <ChevronRightIcon className='ml-auto' />
         </DropdownMenuPrimitive.SubTrigger>
     )
 }
