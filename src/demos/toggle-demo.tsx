@@ -7,21 +7,6 @@ export function ToggleDemo() {
                 <i className='icon-[material-symbols--stars-outline-rounded]' />
                 Label
             </Toggle>
-            <Toggle variant='tonal'>
-                <i className='icon-[material-symbols--stars-outline-rounded]' />
-                Label
-            </Toggle>
-            <Toggle variant='outline'>
-                <i className='icon-[material-symbols--stars-outline-rounded]' />
-                Label
-            </Toggle>
-            <Toggle variant='elevated'>
-                <i className='icon-[material-symbols--stars-outline-rounded]' />
-                Label
-            </Toggle>
-            <Toggle icon>
-                <i className='icon-[material-symbols--stars-outline-rounded]' />
-            </Toggle>
         </div>
     )
 }

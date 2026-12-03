@@ -17,7 +17,7 @@ const SPRING_EASING =
 const transition =
     '*:[transition:width_400ms_var(--button-group-spring),border-radius_400ms_var(--button-group-spring),color_150ms_ease,background-color_150ms_ease,border-color_150ms_ease,box-shadow_150ms_ease] motion-reduce:*:transition-none'
 
-// Corner targets come from the Button tokens per size (sm = S, md is treated as S, lg = M). "Full" is written as the
+// Corner targets come from the Button tokens per size (xs = XS, sm = S, md is treated as S, lg = M). "Full" is written as the
 // exact half height: a 999px radius is clamped by the browser, so most of the morph would happen in the first frames.
 const buttonGroupVariants = cva('flex', {
     variants: {
@@ -26,7 +26,7 @@ const buttonGroupVariants = cva('flex', {
                 'gap-2',
                 // Selected: round buttons square up, square buttons become fully round.
                 '*:data-[state=on]:data-[square=false]:rounded-xl *:data-[state=on]:data-[square=false]:data-[size=lg]:rounded-2xl',
-                '*:data-[state=on]:data-[square=true]:data-[size=sm]:rounded-[20px] *:data-[state=on]:data-[square=true]:data-[size=md]:rounded-[24px] *:data-[state=on]:data-[square=true]:data-[size=lg]:rounded-[28px]',
+                '*:data-[state=on]:data-[square=true]:data-[size=xs]:rounded-[16px] *:data-[state=on]:data-[square=true]:data-[size=sm]:rounded-[20px] *:data-[state=on]:data-[square=true]:data-[size=md]:rounded-[24px] *:data-[state=on]:data-[square=true]:data-[size=lg]:rounded-[28px]',
                 // Pressed: both shapes square up, and pressed wins over selected.
                 '*:active:rounded-lg! *:data-[size=lg]:active:rounded-xl!',
             ],
@@ -35,10 +35,10 @@ const buttonGroupVariants = cva('flex', {
                 // Outer corners stay fully round, inner corners are 8px. Outer corners use the exact half height too:
                 // springing from a clamped 9999px down to the selected radius overshoots below zero and flashes square.
                 '*:not-first:rounded-l-lg *:not-last:rounded-r-lg *:first:rounded-l-full *:last:rounded-r-full',
-                '*:first:data-[size=sm]:rounded-l-[20px] *:first:data-[size=md]:rounded-l-[24px] *:first:data-[size=lg]:rounded-l-[28px]',
-                '*:last:data-[size=sm]:rounded-r-[20px] *:last:data-[size=md]:rounded-r-[24px] *:last:data-[size=lg]:rounded-r-[28px]',
+                '*:first:data-[size=xs]:rounded-l-[16px] *:first:data-[size=sm]:rounded-l-[20px] *:first:data-[size=md]:rounded-l-[24px] *:first:data-[size=lg]:rounded-l-[28px]',
+                '*:last:data-[size=xs]:rounded-r-[16px] *:last:data-[size=sm]:rounded-r-[20px] *:last:data-[size=md]:rounded-r-[24px] *:last:data-[size=lg]:rounded-r-[28px]',
                 // Selected: the whole button becomes fully round.
-                '*:data-[state=on]:data-[size=sm]:rounded-[20px] *:data-[state=on]:data-[size=md]:rounded-[24px] *:data-[state=on]:data-[size=lg]:rounded-[28px]',
+                '*:data-[state=on]:data-[size=xs]:rounded-[16px] *:data-[state=on]:data-[size=sm]:rounded-[20px] *:data-[state=on]:data-[size=md]:rounded-[24px] *:data-[state=on]:data-[size=lg]:rounded-[28px]',
                 // Pressed: inner corners tighten to 4px, and pressed wins over selected.
                 '*:not-first:active:rounded-l-sm! *:not-last:active:rounded-r-sm!',
             ],

@@ -43,15 +43,56 @@ import { Toggle } from '@/components/ui/toggle'
 </Toggle>
 ```
 
+## Examples
+
+### Variants
+
+Filled (`default`), tonal, outlined, elevated and standard. `standard` has no container.
+
+<ComponentPreview>
+    <ToggleVariantsDemo />
+</ComponentPreview>
+
+### Sizes
+
+`xs`, `sm`, `md` (default) or `lg`.
+
+<ComponentPreview>
+    <ToggleSizesDemo />
+</ComponentPreview>
+
+### Shape
+
+Toggles are fully rounded by default. Use `square` for a shape with smaller, rounded corners.
+
+<ComponentPreview>
+    <ToggleShapeDemo />
+</ComponentPreview>
+
+### Icon toggles
+
+Use `icon` with an `aria-label`. Mark two icons with `data-toggle-icon="off"` and `"on"` to swap them on select.
+
+<ComponentPreview>
+    <ToggleIconDemo />
+</ComponentPreview>
+
+### Disabled
+
+<ComponentPreview>
+    <ToggleDisabledDemo />
+</ComponentPreview>
+
 ## API Reference
 
 ### Toggle
 
 | Prop | type | default |
 | :--- | :--- | :--- |
-| variant | `default` \| `tonal` \| `outline` \| `elevated` | `default` |
-| size | `sm` \| `md` \| `lg` | `md` |
+| variant | `default` \| `tonal` \| `outline` \| `elevated` \| `standard` | `default` |
+| size | `xs` \| `sm` \| `md` \| `lg` | `md` |
 | square | `boolean` | `false` |
+| icon | `boolean` | `false` |
 | pressed | `boolean` | |
 | defaultPressed | `boolean` | |
 | onPressedChange | `function` | |
