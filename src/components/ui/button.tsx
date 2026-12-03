@@ -15,6 +15,7 @@ const buttonVariants = cva(
                 outline: 'border border-outline-variant bg-transparent text-on-surface-variant',
                 elevated: 'bg-surface-container-low text-primary',
                 text: 'bg-transparent text-primary',
+                standard: 'bg-transparent text-on-surface-variant disabled:bg-transparent',
             },
             size: {
                 sm: 'h-10 gap-2 px-4',
@@ -83,6 +84,7 @@ const layerVariants = cva('absolute inset-0 rounded-[inherit] transition-colors'
             outline: 'group-hover/button:bg-on-surface-variant/8 group-active/button:bg-on-surface-variant/10',
             elevated: 'group-hover/button:bg-primary/8 group-active/button:bg-primary/10',
             text: 'group-hover/button:bg-primary/8 group-active/button:bg-primary/10',
+            standard: 'group-hover/button:bg-on-surface-variant/8 group-active/button:bg-on-surface-variant/10',
         },
     },
     defaultVariants: {

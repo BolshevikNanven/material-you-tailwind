@@ -37,17 +37,17 @@ pnpm add react-day-picker
 ```tsx
 import {
     Calendar,
-    CalendarCancelButton,
-    CalendarClearButton,
+    CalendarCancel,
+    CalendarClear,
     CalendarCompactPicker,
-    CalendarConfirmButton,
+    CalendarConfirm,
     CalendarFooter,
     CalendarHeader,
     CalendarInputPicker,
     CalendarPicker,
     CalendarRangeInputPicker,
     CalendarRangePicker,
-    CalendarTodayButton,
+    CalendarToday,
 } from '@/components/ui/calendar'
 ```
 
@@ -56,9 +56,9 @@ import {
     <CalendarHeader />
     <CalendarCompactPicker />
     <CalendarFooter>
-        <CalendarClearButton>Clear</CalendarClearButton>
-        <CalendarCancelButton>Cancel</CalendarCancelButton>
-        <CalendarConfirmButton>OK</CalendarConfirmButton>
+        <CalendarClear>Clear</CalendarClear>
+        <CalendarCancel>Cancel</CalendarCancel>
+        <CalendarConfirm>OK</CalendarConfirm>
     </CalendarFooter>
 </Calendar>
 ```
@@ -69,7 +69,7 @@ Use `disabled` with any Day Picker matcher to block dates from the calendar grid
 
 ### Input picker
 
-Use `CalendarInputPicker` when the user should type a date directly.
+Use `CalendarInputPicker` when the user should type a date directly. The field order and separator follow `locale` (`mm/dd/yyyy` for en-US, `dd.mm.yyyy` for German, `yyyy-mm-dd` for Chinese). Input is validated on blur, on Enter, or once a complete date is typed; invalid or out-of-range dates show an error instead of being committed.
 
 <ComponentPreview>
     <CalendarInputDemo />
@@ -93,7 +93,7 @@ Compose calendar pickers with `Popover`, `Dialog`, and trigger components for fi
 
 ### Range picker
 
-Use `CalendarRangePicker` for scrolling range selection.
+Use `CalendarRangePicker` for scrolling range selection. Selection follows MD3: the first click sets the start and the next click on or after it sets the end. Clicking before the start moves the start instead, and once both ends are set, the next click starts a new range.
 
 <ComponentPreview>
     <CalendarRangeDemo />
@@ -101,7 +101,7 @@ Use `CalendarRangePicker` for scrolling range selection.
 
 ### Toggle picker
 
-Use `showVariantToggle` and external state to switch between picker bodies.
+Use `showVariantToggle` and external state to switch between picker bodies. While an input picker is mounted, the toggle shows a calendar icon and the empty headline reads `Enter date`.
 
 <ComponentPreview>
     <CalendarToggleDemo />
@@ -116,9 +116,9 @@ Use `asChild` on footer buttons to provide your own `Button` component while kee
 </ComponentPreview>
 
 
-### Header label
+### Localization
 
-Pass `title` and `label` to customize the header copy and selected-date formatting. Footer buttons use their children as labels, so they can be localized the same way.
+Pass a Day Picker `locale` to localize weekdays, captions and the input format, and `translations` to replace the calendar's own copy and accessible labels. `title` and `label` customize the header, and footer buttons use their children as labels.
 
 <ComponentPreview>
     <CalendarLabelDemo />
@@ -137,6 +137,9 @@ Pass `title` and `label` to customize the header copy and selected-date formatti
 | children | `ReactNode` | |
 | disabled | `Matcher` \| `Matcher[]` | |
 | locale | `Locale` | |
+| translations | `Partial<CalendarTranslations>` | English |
+
+`CalendarTranslations` covers the header copy (`selectDate`, `selectDates`, `enterDate`, `enterDates`), accessible labels (`switchToInput`, `switchToCalendar`, `previousMonth`, `nextMonth`, `previousYear`, `nextYear`, `selectMonth`, `selectYear`), input labels (`date`, `startDate`, `endDate`) and input errors (`invalidFormat`, `outOfRange`, `invalidRange`). In `invalidFormat`, `{format}` is replaced with the input placeholder.
 
 ### CalendarHeader
 
@@ -144,8 +147,12 @@ Pass `title` and `label` to customize the header copy and selected-date formatti
 | :--- | :--- | :--- |
 | title | `ReactNode` | `Select date` |
 | label | `(value: Date \| DateRange \| undefined) => string` | locale-formatted selected value |
+| leading | `ReactNode` | |
+| actions | `ReactNode` | |
 | showVariantToggle | `boolean` | `false` |
 | onVariantToggle | `function` | |
+
+`leading` and `actions` render in a top bar above the title, for example a close icon button and a save button in a fullscreen dialog.
 
 ### Pickers
 
@@ -157,6 +164,28 @@ Pass `title` and `label` to customize the header copy and selected-date formatti
 | CalendarRangePicker | Range picker body |
 | CalendarRangeInputPicker | Range input picker body |
 
+### Input pickers
+
+| Prop | type | default |
+| :--- | :--- | :--- |
+| label | `string` | `translations.date` (`CalendarInputPicker` only) |
+| startLabel | `string` | `translations.startDate` (`CalendarRangeInputPicker` only) |
+| endLabel | `string` | `translations.endDate` (`CalendarRangeInputPicker` only) |
+| placeholder | `string` | from `locale`, e.g. `mm/dd/yyyy` |
+| invalidFormatText | `string` | `translations.invalidFormat` |
+| outOfRangeText | `string` | `translations.outOfRange` |
+| invalidRangeText | `string` | `translations.invalidRange` (`CalendarRangeInputPicker` only) |
+
 ### CalendarFooter
 
-Pass `CalendarClearButton`, `CalendarTodayButton`, `CalendarCancelButton`, and `CalendarConfirmButton` as children. Button children are used as labels, each callback lives on the button itself, and every calendar footer button supports `asChild`.
+Pass `CalendarClear`, `CalendarToday`, `CalendarCancel` and `CalendarConfirm` as children. Children are used as labels.
+
+| Component | Prop | type | default |
+| :--- | :--- | :--- | :--- |
+| CalendarClear | onClear | `() => void` | |
+| CalendarToday | onToday | `() => void` | |
+| CalendarCancel | onCancel | `() => void` | |
+| CalendarConfirm | onConfirm | `() => void` | |
+| All | asChild | `boolean` | `false` |
+
+Each renders a text `Button` by default and accepts its props. With `asChild`, the action is merged onto your own child element instead, as in the button styles example.

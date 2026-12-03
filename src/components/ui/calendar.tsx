@@ -17,13 +17,14 @@ import {
     rangeContainsModifiers,
     type DateRange,
     type DayButtonProps,
+    type DayProps,
     type DayPickerProps,
     type MonthProps,
 } from 'react-day-picker'
 
 import { cn } from '@/lib/utils'
 import { Button } from './button'
-import { Ripple } from './ripple'
+import { TextField } from './text-field'
 
 // Material Symbols (Apache License 2.0), inlined so the component needs no icon package.
 function ArrowDropDownIcon(props: React.ComponentProps<'svg'>) {
@@ -66,22 +67,62 @@ function EditIcon(props: React.ComponentProps<'svg'>) {
     )
 }
 
+function CalendarTodayIcon(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' {...props}>
+            <path d='M5 22q-.825 0-1.412-.587T3 20V6q0-.825.588-1.412T5 4h1V3q0-.425.288-.712T7 2t.713.288T8 3v1h8V3q0-.425.288-.712T17 2t.713.288T18 3v1h1q.825 0 1.413.588T21 6v14q0 .825-.587 1.413T19 22zm0-2h14V10H5zM5 8h14V6H5zm0 0V6z' />
+        </svg>
+    )
+}
+
 type CalendarView = 'day' | 'month' | 'year'
 type CalendarSelectionValue = Date | DateRange | undefined
+
+type CalendarTranslations = {
+    selectDate: string
+    selectDates: string
+    enterDate: string
+    enterDates: string
+    switchToInput: string
+    switchToCalendar: string
+    previousMonth: string
+    nextMonth: string
+    previousYear: string
+    nextYear: string
+    selectMonth: string
+    selectYear: string
+    date: string
+    startDate: string
+    endDate: string
+    /** `{format}` is replaced with the input placeholder, e.g. `mm/dd/yyyy`. */
+    invalidFormat: string
+    outOfRange: string
+    invalidRange: string
+}
 
 type CalendarProps = Omit<DayPickerProps, 'mode' | 'selected' | 'onSelect' | 'month' | 'defaultMonth' | 'onMonthChange'> & {
     mode?: 'single' | 'range'
     selected?: Date | DateRange
     onSelect?: (value: CalendarSelectionValue) => void
+    translations?: Partial<CalendarTranslations>
     children?: React.ReactNode
 }
 
-type CalendarDayPickerOptions = Omit<CalendarProps, 'mode' | 'selected' | 'onSelect' | 'children'>
+type CalendarDayPickerOptions = Omit<CalendarProps, 'mode' | 'selected' | 'onSelect' | 'children' | 'translations'>
 type CalendarDateLibOptions = NonNullable<ConstructorParameters<typeof DateLib>[0]>
 
 type YearRange = {
     start: number
     end: number
+}
+
+type InputDateToken = 'd' | 'M' | 'y'
+
+type InputDateFormat = {
+    order: InputDateToken[]
+    separator: string
+    placeholder: string
+    pattern: RegExp
 }
 
 type RangePickerBounds = {
@@ -110,6 +151,15 @@ type CalendarContextValue = {
     todayScrollToken: number
     clear: () => void
     isDateDisabled: (date: Date | undefined) => boolean
+    isDateOutOfRange: (date: Date | undefined) => boolean
+    isRangeDisabled: (range: DateRange | undefined) => boolean
+    isInputMode: boolean
+    registerInputPicker: () => () => void
+    closeView: (returnFocus: boolean) => void
+    hasMountedRef: React.RefObject<boolean>
+    panelId: string
+    t: CalendarTranslations
+    inputFormat: InputDateFormat
     classNames?: DayPickerProps['classNames']
     components?: DayPickerProps['components']
     showOutsideDays?: boolean
@@ -124,7 +174,61 @@ const DEFAULT_END_YEAR = 2100
 const RANGE_PICKER_BOUNDARY_MONTHS = 3
 const RANGE_PICKER_SCROLL_THRESHOLD = 96
 const RANGE_PICKER_WEEKDAY_HEIGHT = 48
+const DEFAULT_TRANSLATIONS: CalendarTranslations = {
+    selectDate: 'Select date',
+    selectDates: 'Select dates',
+    enterDate: 'Enter date',
+    enterDates: 'Enter dates',
+    switchToInput: 'Switch to input',
+    switchToCalendar: 'Switch to calendar',
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+    previousYear: 'Previous year',
+    nextYear: 'Next year',
+    selectMonth: 'Select month',
+    selectYear: 'Select year',
+    date: 'Date',
+    startDate: 'Start date',
+    endDate: 'End date',
+    invalidFormat: 'Invalid format. Use: {format}',
+    outOfRange: 'Out of range',
+    invalidRange: 'Invalid range',
+}
+// MotionScheme.expressive() fastSpatialSpec (damping 0.6, stiffness 800) sampled into `linear()` over 400ms,
+// the same spring ButtonGroup uses for its shape morph.
+const SPRING_EASING =
+    'linear(0,0.054,0.185,0.352,0.527,0.69,0.827,0.934,1.011,1.06,1.086,1.095,1.091,1.079,1.063,1.047,1.031,1.018,1.007,1,0.995,0.992,0.991,0.991,0.992,0.994,0.995,0.997,0.998,0.999,1,1,1)'
+const EMPHASIZED_DECELERATE = 'cubic-bezier(0.05,0.7,0.1,1)'
+const FOCUS_RING =
+    'outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-secondary focus-visible:outline-solid'
+// Radius springs on press; colors keep the standard 150ms fade.
+const SHAPE_TRANSITION =
+    '[transition:border-radius_400ms_var(--calendar-spring),background-color_150ms_cubic-bezier(0.2,0,0,1),color_150ms_cubic-bezier(0.2,0,0,1),border-color_150ms_cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none'
+const STATE_LAYER =
+    'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-current after:opacity-0 after:transition-opacity after:duration-150 hover:after:opacity-8 active:after:opacity-10'
 const CalendarContext = React.createContext<CalendarContextValue | null>(null)
+
+function prefersReducedMotion() {
+    return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+// Fade a panel in when it replaces another one. Skipped on the calendar's first render so a dialog or popover
+// opening does not animate twice.
+function useCalendarEnterAnimation(ref: React.RefObject<HTMLElement | null>) {
+    const { hasMountedRef } = useCalendarContext()
+
+    React.useLayoutEffect(() => {
+        if (!hasMountedRef.current || prefersReducedMotion()) return
+
+        ref.current?.animate(
+            [
+                { opacity: 0, transform: 'translateY(8px)' },
+                { opacity: 1, transform: 'none' },
+            ],
+            { duration: 250, easing: EMPHASIZED_DECELERATE },
+        )
+    }, [hasMountedRef, ref])
+}
 
 function useCalendarContext() {
     const context = React.useContext(CalendarContext)
@@ -146,6 +250,7 @@ function Calendar(calendarProps: CalendarProps) {
         showOutsideDays,
         classNames,
         components,
+        translations,
         ...props
     } = calendarProps
     const isRange = mode === 'range'
@@ -156,8 +261,28 @@ function Calendar(calendarProps: CalendarProps) {
     const [internalRange, setInternalRange] = React.useState<DateRange | undefined>()
     const [internalMonth, setInternalMonth] = React.useState(() => startOfMonth(getSelectedMonth(selected) ?? new Date()))
     const [todayScrollToken, setTodayScrollToken] = React.useState(0)
+    const [inputPickerCount, setInputPickerCount] = React.useState(0)
     const dateLibOptions = getDateLibOptions(dayPickerProps)
     const dateLib = new DateLib(dateLibOptions, dayPickerProps.dateLib)
+    const t = { ...DEFAULT_TRANSLATIONS, ...translations }
+    const inputFormat = getInputDateFormat(dateLibOptions.locale)
+    const panelId = React.useId()
+    const rootRef = React.useRef<HTMLDivElement>(null)
+    const hasMountedRef = React.useRef(false)
+    const pendingToggleFocusRef = React.useRef<CalendarView | null>(null)
+
+    React.useEffect(() => {
+        hasMountedRef.current = true
+    }, [])
+
+    // After a year/month panel closes, hand focus back to the menu button that opened it.
+    React.useEffect(() => {
+        const pending = pendingToggleFocusRef.current
+        if (!pending || view !== 'day') return
+
+        pendingToggleFocusRef.current = null
+        rootRef.current?.querySelector<HTMLElement>(`[data-calendar-view-toggle="${pending}"]`)?.focus()
+    }, [view])
 
     const selectedSingle = isSelectedControlled ? (isDate(selected) ? selected : undefined) : internalSingle
     const selectedRange = isSelectedControlled ? (isDateRangeValue(selected) ? selected : undefined) : internalRange
@@ -168,6 +293,19 @@ function Calendar(calendarProps: CalendarProps) {
     const isDateDisabled = (date: Date | undefined) => isCalendarDateDisabled(date, dayPickerProps.disabled, dateLib)
     const isRangeDisabled = (range: DateRange | undefined) =>
         isCalendarRangeDisabled(range, dayPickerProps.disabled, dateLib, getRangeExcludeDisabled(dayPickerProps))
+    const isDateOutOfRange = (date: Date | undefined) =>
+        !!date && (isDateDisabled(date) || isCalendarDateOutOfBounds(date, dayPickerProps))
+
+    const [registerInputPicker] = React.useState(() => () => {
+        setInputPickerCount(count => count + 1)
+        return () => setInputPickerCount(count => count - 1)
+    })
+
+    const closeView = (returnFocus: boolean) => {
+        if (view === 'day') return
+        if (returnFocus) pendingToggleFocusRef.current = view
+        setView('day')
+    }
 
     const setDisplayMonth = (nextMonth: Date) => {
         const normalized = startOfMonth(nextMonth)
@@ -237,6 +375,15 @@ function Calendar(calendarProps: CalendarProps) {
         todayScrollToken,
         clear,
         isDateDisabled,
+        isDateOutOfRange,
+        isRangeDisabled,
+        isInputMode: inputPickerCount > 0,
+        registerInputPicker,
+        closeView,
+        hasMountedRef,
+        panelId,
+        t,
+        inputFormat,
         classNames,
         components,
         showOutsideDays,
@@ -249,11 +396,13 @@ function Calendar(calendarProps: CalendarProps) {
     return (
         <CalendarContext.Provider value={contextValue}>
             <div
+                ref={rootRef}
                 data-slot='calendar'
                 className={cn(
                     'inline-flex min-w-90 flex-col overflow-hidden rounded-[28px] bg-surface-container-high text-on-surface',
                     className,
                 )}
+                style={{ '--calendar-spring': SPRING_EASING } as React.CSSProperties}
             >
                 {children}
             </div>
@@ -264,6 +413,8 @@ function Calendar(calendarProps: CalendarProps) {
 function CalendarHeader({
     title,
     label,
+    leading,
+    actions,
     showVariantToggle = false,
     onVariantToggle,
     className,
@@ -271,26 +422,37 @@ function CalendarHeader({
 }: React.ComponentProps<'div'> & {
     title?: React.ReactNode
     label?: (value: CalendarSelectionValue) => string
+    leading?: React.ReactNode
+    actions?: React.ReactNode
     showVariantToggle?: boolean
     onVariantToggle?: () => void
 }) {
-    const { isRange, selectedValue, dateLib } = useCalendarContext()
-    const headline = label?.(selectedValue) ?? formatHeaderLabel(selectedValue, isRange, dateLib)
+    const { isRange, isInputMode, selectedValue, dateLib, t } = useCalendarContext()
+    const headline = label?.(selectedValue) ?? formatHeaderLabel(selectedValue, isRange, isInputMode, dateLib, t)
 
     return (
         <div
             data-slot='calendar-header'
-            className={cn('flex w-full flex-col gap-9 border-b border-outline-variant pt-4 pr-3 pb-2 pl-6', className)}
+            className={cn('flex w-full flex-col border-b border-outline-variant pt-4 pr-3 pb-3 pl-6', className)}
             {...props}
         >
+            {(leading || actions) && (
+                <div data-slot='calendar-header-bar' className='-mt-2 mb-2 -ml-4 flex min-h-12 items-center gap-2'>
+                    {leading}
+                    {actions && <div className='ml-auto flex items-center gap-2'>{actions}</div>}
+                </div>
+            )}
             <p className='text-sm leading-5 font-medium text-on-surface-variant'>
-                {title ?? (isRange ? 'Select dates' : 'Select date')}
+                {title ?? (isRange ? t.selectDates : t.selectDate)}
             </p>
-            <div className='flex w-full items-center gap-2'>
-                <p className='min-w-0 flex-1 text-[32px] leading-12'>{headline}</p>
+            <div className='mt-9 flex w-full items-center gap-2'>
+                <p className='min-w-0 flex-1 text-[32px] leading-10 text-on-surface-variant'>{headline}</p>
                 {showVariantToggle && (
-                    <CalendarIconButton label='Toggle calendar variant' onClick={onVariantToggle}>
-                        <EditIcon />
+                    <CalendarIconButton
+                        label={isInputMode ? t.switchToCalendar : t.switchToInput}
+                        onClick={onVariantToggle}
+                    >
+                        {isInputMode ? <CalendarTodayIcon className='size-6' /> : <EditIcon className='size-6' />}
                     </CalendarIconButton>
                 )}
             </div>
@@ -303,32 +465,48 @@ function CalendarCompactPicker({ className, ...props }: React.ComponentProps<'di
 
     return (
         <div data-slot='calendar-compact-picker' className={cn('flex flex-col', className)} {...props}>
-            {view === 'year' ? (
-                <YearGrid />
-            ) : (
-                <>
-                    <CalendarSelectionRow />
-                    <CalendarDayPicker showOutsideDays={showOutsideDays ?? false} />
-                </>
-            )}
+            <CalendarSelectionRow />
+            {view === 'year' ? <YearGrid /> : <CalendarDayPicker showOutsideDays={showOutsideDays ?? false} />}
         </div>
     )
 }
 
-function CalendarInputPicker({ className, ...props }: React.ComponentProps<'div'>) {
-    const { selectedSingle, selectSingle } = useCalendarContext()
+type CalendarInputPickerProps = React.ComponentProps<'div'> & {
+    label?: string
+    placeholder?: string
+    invalidFormatText?: string
+    outOfRangeText?: string
+}
+
+function CalendarInputPicker({
+    className,
+    label,
+    placeholder,
+    invalidFormatText,
+    outOfRangeText,
+    ...props
+}: CalendarInputPickerProps) {
+    const { selectedSingle, selectSingle, isDateOutOfRange, registerInputPicker, inputFormat, t } = useCalendarContext()
+    const rootRef = React.useRef<HTMLDivElement>(null)
+    const resolvedPlaceholder = placeholder ?? inputFormat.placeholder
+
+    React.useLayoutEffect(() => registerInputPicker(), [registerInputPicker])
+    useCalendarEnterAnimation(rootRef)
 
     return (
         <div
+            ref={rootRef}
             data-slot='calendar-input-picker'
             className={cn('flex items-start justify-center px-6 pt-4.5 pb-4', className)}
             {...props}
         >
             <CalendarTextInput
-                label='Date'
-                value={formatInputDate(selectedSingle)}
-                placeholder='mm/dd/yyyy'
+                label={label ?? t.date}
+                value={formatInputDate(selectedSingle, inputFormat)}
+                placeholder={resolvedPlaceholder}
+                invalidFormatText={invalidFormatText ?? formatInvalidFormatText(t, resolvedPlaceholder)}
                 className='w-full'
+                getError={date => (isDateOutOfRange(date) ? (outOfRangeText ?? t.outOfRange) : undefined)}
                 onDateChange={selectSingle}
             />
         </div>
@@ -338,6 +516,7 @@ function CalendarInputPicker({ className, ...props }: React.ComponentProps<'div'
 function CalendarRangePicker({ className, onScroll, ...props }: React.ComponentProps<'div'>) {
     const { selectedRange, todayScrollToken, dateLib, dateLibOptions, dayPickerProps } = useCalendarContext()
     const scrollAreaRef = React.useRef<HTMLDivElement>(null)
+    useCalendarEnterAnimation(scrollAreaRef)
     const scrollAnchorRef = React.useRef<RangePickerScrollAnchor | null>(null)
     const initialScrollDoneRef = React.useRef(false)
     const lastTodayScrollTokenRef = React.useRef(0)
@@ -476,26 +655,73 @@ function CalendarRangePicker({ className, onScroll, ...props }: React.ComponentP
     )
 }
 
-function CalendarRangeInputPicker({ className, ...props }: React.ComponentProps<'div'>) {
-    const { selectedRange, selectRange } = useCalendarContext()
+type CalendarRangeInputPickerProps = React.ComponentProps<'div'> & {
+    startLabel?: string
+    endLabel?: string
+    placeholder?: string
+    invalidFormatText?: string
+    outOfRangeText?: string
+    invalidRangeText?: string
+}
+
+function CalendarRangeInputPicker({
+    className,
+    startLabel,
+    endLabel,
+    placeholder,
+    invalidFormatText,
+    outOfRangeText,
+    invalidRangeText,
+    ...props
+}: CalendarRangeInputPickerProps) {
+    const { selectedRange, selectRange, isDateOutOfRange, isRangeDisabled, registerInputPicker, dateLib, inputFormat, t } =
+        useCalendarContext()
+    const rootRef = React.useRef<HTMLDivElement>(null)
+    const from = selectedRange?.from
+    const to = selectedRange?.to
+    const resolvedPlaceholder = placeholder ?? inputFormat.placeholder
+    const resolvedInvalidFormatText = invalidFormatText ?? formatInvalidFormatText(t, resolvedPlaceholder)
+    const resolvedOutOfRangeText = outOfRangeText ?? t.outOfRange
+
+    React.useLayoutEffect(() => registerInputPicker(), [registerInputPicker])
+    useCalendarEnterAnimation(rootRef)
+
+    const getRangeError = (range: DateRange) => {
+        if (range.from && range.to && dateLib.differenceInCalendarDays(range.to, range.from) < 0) {
+            return invalidRangeText ?? t.invalidRange
+        }
+        if (isRangeDisabled(range)) return resolvedOutOfRangeText
+        return undefined
+    }
 
     return (
         <div
+            ref={rootRef}
             data-slot='calendar-range-input-picker'
             className={cn('flex items-start gap-3 px-6 pt-4.5 pb-4', className)}
             {...props}
         >
             <CalendarTextInput
-                label='Date'
-                value={formatInputDate(selectedRange?.from)}
-                placeholder='mm/dd/yyyy'
-                onDateChange={date => selectRange({ from: date, to: selectedRange?.to })}
+                label={startLabel ?? t.startDate}
+                value={formatInputDate(from, inputFormat)}
+                placeholder={resolvedPlaceholder}
+                invalidFormatText={resolvedInvalidFormatText}
+                className='min-w-0 flex-1'
+                getError={date =>
+                    isDateOutOfRange(date) ? resolvedOutOfRangeText : getRangeError({ from: date, to })
+                }
+                onDateChange={date => selectRange({ from: date, to })}
             />
             <CalendarTextInput
-                label='End date'
-                value={formatInputDate(selectedRange?.to)}
-                placeholder='End date'
-                onDateChange={date => selectRange({ from: selectedRange?.from, to: date })}
+                label={endLabel ?? t.endDate}
+                value={formatInputDate(to, inputFormat)}
+                placeholder={resolvedPlaceholder}
+                invalidFormatText={resolvedInvalidFormatText}
+                className='min-w-0 flex-1'
+                getError={date =>
+                    isDateOutOfRange(date) ? resolvedOutOfRangeText : getRangeError({ from, to: date })
+                }
+                onDateChange={date => selectRange({ from, to: date })}
             />
         </div>
     )
@@ -506,17 +732,13 @@ function CalendarPicker({ className, ...props }: React.ComponentProps<'div'>) {
 
     return (
         <div data-slot='calendar-picker' className={cn('flex flex-col', className)} {...props}>
-            {view === 'month' ? (
-                <DockedList />
-            ) : view === 'year' ? (
-                <DockedList />
-            ) : (
+            {view === 'day' ? (
                 <>
                     <DockedSelectionRow />
-                    <CalendarDayPicker
-                        showOutsideDays={showOutsideDays ?? true}
-                    />
+                    <CalendarDayPicker showOutsideDays={showOutsideDays ?? true} />
                 </>
+            ) : (
+                <DockedList />
             )}
         </div>
     )
@@ -540,20 +762,44 @@ function CalendarDayPicker({
         components,
         dayPickerProps,
     } = useCalendarContext()
+    const rootRef = React.useRef<HTMLDivElement>(null)
+    const monthIndex = getMonthIndex(displayMonth)
+    const previousMonthIndexRef = React.useRef(monthIndex)
+
+    useCalendarEnterAnimation(rootRef)
+
+    // Slide the new month's weeks in from the side we are moving towards; weekday labels stay put.
+    React.useLayoutEffect(() => {
+        const previous = previousMonthIndexRef.current
+        previousMonthIndexRef.current = monthIndex
+        if (previous === monthIndex || prefersReducedMotion()) return
+
+        const direction = monthIndex > previous ? 1 : -1
+        rootRef.current?.querySelector('tbody')?.animate(
+            [
+                { opacity: 0, transform: `translateX(${direction * 32}px)` },
+                { opacity: 1, transform: 'none' },
+            ],
+            { duration: 300, easing: EMPHASIZED_DECELERATE },
+        )
+    }, [monthIndex])
 
     return (
-        <DayPicker
-            mode='single'
-            month={displayMonth}
-            onMonthChange={setDisplayMonth}
-            selected={selectedSingle}
-            onSelect={selectSingle}
-            numberOfMonths={numberOfMonths}
-            showOutsideDays={showOutsideDays}
-            classNames={getCalendarDayPickerClassNames(hideWeekdays, classNames)}
-            components={getCalendarDayPickerComponents(components)}
-            {...dayPickerProps}
-        />
+        <div ref={rootRef} className='overflow-hidden'>
+            <DayPicker
+                mode='single'
+                month={displayMonth}
+                onMonthChange={setDisplayMonth}
+                selected={selectedSingle}
+                onSelect={selectSingle}
+                numberOfMonths={numberOfMonths}
+                showOutsideDays={showOutsideDays}
+                fixedWeeks
+                classNames={getCalendarDayPickerClassNames(hideWeekdays, classNames)}
+                components={getCalendarDayPickerComponents(components)}
+                {...dayPickerProps}
+            />
+        </div>
     )
 }
 
@@ -573,9 +819,11 @@ function CalendarRangeDayPicker({
         setDisplayMonth,
         selectedRange,
         selectRange,
+        isRangeDisabled,
         classNames,
         components,
         dayPickerProps,
+        dateLib,
     } = useCalendarContext()
 
     return (
@@ -584,7 +832,10 @@ function CalendarRangeDayPicker({
             month={month ?? displayMonth}
             onMonthChange={setDisplayMonth}
             selected={selectedRange}
-            onSelect={selectRange}
+            onSelect={(_, triggerDate) => {
+                const nextRange = getNextRangeSelection(triggerDate, selectedRange, dayPickerProps, dateLib)
+                selectRange(isRangeDisabled(nextRange) ? { from: triggerDate, to: undefined } : nextRange)
+            }}
             numberOfMonths={numberOfMonths}
             showOutsideDays={showOutsideDays}
             classNames={getCalendarRangeDayPickerClassNames(hideWeekdays, classNames)}
@@ -656,10 +907,22 @@ function getCalendarRangeDayPickerClassNames(hideWeekdays: boolean, classNames: 
 
 function getCalendarRangeDayPickerComponents(components: DayPickerProps['components']) {
     return {
+        Day: CalendarRangeDay,
         ...components,
         DayButton: CalendarDayButton,
         Month: CalendarRangeMonth,
     }
+}
+
+function CalendarRangeDay({ day, modifiers, className, ...props }: DayProps) {
+    void day
+
+    return (
+        <td
+            className={cn(className, modifiers.range_start && modifiers.range_end && 'before:hidden')}
+            {...(props as React.ComponentProps<'td'>)}
+        />
+    )
 }
 
 function CalendarRangeMonth({ calendarMonth, displayIndex, className, ...props }: MonthProps) {
@@ -690,36 +953,46 @@ function CalendarDayButton({ className, day, modifiers, children, disabled, ...p
             data-day={formatDataDay(day.date, dateLib)}
             disabled={isDisabled}
             className={cn(
-                'relative z-10 flex size-10 items-center justify-center rounded-full text-base leading-6 transition-colors outline-none hover:bg-on-surface/8 focus-visible:ring-2 focus-visible:ring-primary active:bg-on-surface/10',
-                modifiers.today && 'border',
-                modifiers.today && (isSelected ? 'border-on-primary' : 'border-primary text-primary'),
+                // 20px is the exact half height: a 9999px radius would be clamped and spend the spring off-screen.
+                'relative z-10 flex size-10 items-center justify-center rounded-[20px] text-base leading-6',
+                SHAPE_TRANSITION,
+                STATE_LAYER,
+                FOCUS_RING,
+                'focus-visible:outline-offset-1',
+                'active:rounded-xl',
+                modifiers.today && !isSelected && 'border border-primary text-primary',
                 modifiers.outside && 'text-on-surface-variant/38',
                 isDisabled && 'pointer-events-none text-on-surface/38',
-                isRangeMiddle && 'rounded-none bg-transparent text-on-secondary-container',
-                isSelected && 'bg-primary text-on-primary hover:bg-primary active:bg-primary',
+                isRangeMiddle && 'bg-transparent text-on-secondary-container',
+                isSelected && 'bg-primary text-on-primary',
                 className,
             )}
             {...props}
         >
-            {children}
+            <span className='relative'>{children}</span>
         </button>
     )
 }
 
 function CalendarSelectionRow() {
-    const { displayMonth, setDisplayMonth, view, setView, dateLib, dateLibOptions, dayPickerProps } = useCalendarContext()
+    const { displayMonth, setDisplayMonth, view, setView, closeView, dateLib, dateLibOptions, dayPickerProps, t } =
+        useCalendarContext()
 
     return (
-        <div className='flex items-center justify-between py-1 pr-3 pl-4'>
-            <CalendarMenuButton onClick={() => setView(view === 'year' ? 'day' : 'year')} expanded={view === 'year'}>
+        <div className='flex h-14 items-center justify-between pr-3 pl-4'>
+            <CalendarMenuButton
+                viewToggle='year'
+                expanded={view === 'year'}
+                onClick={() => (view === 'year' ? closeView(true) : setView('year'))}
+            >
                 {formatMonthYear(displayMonth, dateLib, dateLibOptions, dayPickerProps.formatters)}
             </CalendarMenuButton>
-            <div className='flex items-center'>
-                <CalendarIconButton label='Previous month' onClick={() => setDisplayMonth(dateLib.addMonths(displayMonth, -1))}>
-                    <ChevronLeftIcon />
+            <div className={cn('flex items-center', view === 'year' && 'hidden')}>
+                <CalendarIconButton label={t.previousMonth} onClick={() => setDisplayMonth(dateLib.addMonths(displayMonth, -1))}>
+                    <ChevronLeftIcon className='size-6' />
                 </CalendarIconButton>
-                <CalendarIconButton label='Next month' onClick={() => setDisplayMonth(dateLib.addMonths(displayMonth, 1))}>
-                    <ChevronRightIcon />
+                <CalendarIconButton label={t.nextMonth} onClick={() => setDisplayMonth(dateLib.addMonths(displayMonth, 1))}>
+                    <ChevronRightIcon className='size-6' />
                 </CalendarIconButton>
             </div>
         </div>
@@ -727,30 +1000,31 @@ function CalendarSelectionRow() {
 }
 
 function DockedSelectionRow() {
-    const { displayMonth, setDisplayMonth, view, setView, dateLib, dayPickerProps } = useCalendarContext()
+    const { displayMonth, setDisplayMonth, setView, dateLib, dayPickerProps, t } = useCalendarContext()
+    const year = dateLib.getYear(displayMonth)
 
     return (
-        <div className='flex h-16 items-center justify-between'>
+        <div className='flex h-16 items-center justify-between px-1'>
             <div className='flex items-center justify-center'>
-                <CalendarIconButton label='Previous month' onClick={() => setDisplayMonth(dateLib.addMonths(displayMonth, -1))}>
-                    <ChevronLeftIcon />
+                <CalendarIconButton label={t.previousMonth} onClick={() => setDisplayMonth(dateLib.addMonths(displayMonth, -1))}>
+                    <ChevronLeftIcon className='size-6' />
                 </CalendarIconButton>
-                <CalendarMenuButton onClick={() => setView(view === 'month' ? 'day' : 'month')} expanded={view === 'month'}>
+                <CalendarMenuButton viewToggle='month' onClick={() => setView('month')}>
                     {formatMonthName(displayMonth, dateLib, 'short', dayPickerProps.formatters)}
                 </CalendarMenuButton>
-                <CalendarIconButton label='Next month' onClick={() => setDisplayMonth(dateLib.addMonths(displayMonth, 1))}>
-                    <ChevronRightIcon />
+                <CalendarIconButton label={t.nextMonth} onClick={() => setDisplayMonth(dateLib.addMonths(displayMonth, 1))}>
+                    <ChevronRightIcon className='size-6' />
                 </CalendarIconButton>
             </div>
             <div className='flex items-center justify-center'>
-                <CalendarIconButton label='Previous year' onClick={() => setDisplayMonth(dateLib.setYear(displayMonth, dateLib.getYear(displayMonth) - 1))}>
-                    <ChevronLeftIcon />
+                <CalendarIconButton label={t.previousYear} onClick={() => setDisplayMonth(dateLib.setYear(displayMonth, year - 1))}>
+                    <ChevronLeftIcon className='size-6' />
                 </CalendarIconButton>
-                <CalendarMenuButton onClick={() => setView(view === 'year' ? 'day' : 'year')} expanded={view === 'year'}>
-                    {formatYear(dateLib.getYear(displayMonth), dateLib, dayPickerProps.formatters)}
+                <CalendarMenuButton viewToggle='year' onClick={() => setView('year')}>
+                    {formatYear(year, dateLib, dayPickerProps.formatters)}
                 </CalendarMenuButton>
-                <CalendarIconButton label='Next year' onClick={() => setDisplayMonth(dateLib.setYear(displayMonth, dateLib.getYear(displayMonth) + 1))}>
-                    <ChevronRightIcon />
+                <CalendarIconButton label={t.nextYear} onClick={() => setDisplayMonth(dateLib.setYear(displayMonth, year + 1))}>
+                    <ChevronRightIcon className='size-6' />
                 </CalendarIconButton>
             </div>
         </div>
@@ -758,63 +1032,72 @@ function DockedSelectionRow() {
 }
 
 function DockedList() {
-    const { displayMonth, setDisplayMonth, view, setView, yearRange, dateLib, dayPickerProps } = useCalendarContext()
+    const { displayMonth, setDisplayMonth, view, closeView, panelId, yearRange, dateLib, dayPickerProps, t } =
+        useCalendarContext()
     const years = React.useMemo(() => getYears(yearRange), [yearRange])
     const monthLabels = React.useMemo(
         () => getMonthLabels(dateLib, dayPickerProps.formatters, dateLib.getYear(displayMonth)),
         [dateLib, dayPickerProps.formatters, displayMonth],
     )
-    const selectedYearRef = React.useRef<HTMLButtonElement>(null)
+    const listRef = React.useRef<HTMLDivElement>(null)
+    const isMonthView = view === 'month'
 
-    React.useEffect(() => {
-        if (view === 'year') {
-            selectedYearRef.current?.scrollIntoView({ block: 'center' })
-        }
-    }, [displayMonth, view])
+    useCalendarEnterAnimation(listRef)
+
+    React.useLayoutEffect(() => {
+        focusSelectedOption(listRef.current)
+    }, [view])
+
+    const select = (date: Date) => {
+        setDisplayMonth(date)
+        closeView(true)
+    }
 
     return (
         <>
-            <div className='flex h-16 items-center justify-between border-b border-outline-variant px-12'>
-                <CalendarMenuButton onClick={() => setView(view === 'month' ? 'day' : 'month')} expanded={view === 'month'}>
+            <div className='flex h-16 items-center justify-between border-b border-outline-variant px-11'>
+                <CalendarMenuButton
+                    expanded={isMonthView}
+                    disabled={view === 'year'}
+                    onClick={() => closeView(true)}
+                >
                     {formatMonthName(displayMonth, dateLib, 'short', dayPickerProps.formatters)}
                 </CalendarMenuButton>
-                <CalendarMenuButton onClick={() => setView(view === 'year' ? 'day' : 'year')} expanded={view === 'year'}>
+                <CalendarMenuButton
+                    expanded={view === 'year'}
+                    disabled={isMonthView}
+                    onClick={() => closeView(true)}
+                >
                     {formatYear(dateLib.getYear(displayMonth), dateLib, dayPickerProps.formatters)}
                 </CalendarMenuButton>
             </div>
-            <div className='flex max-h-113 flex-col overflow-y-auto pb-5'>
-                {view === 'month'
-                    ? monthLabels.map((label, index) => {
-                          const selected = index === dateLib.getMonth(displayMonth)
-                          return (
-                              <DockedListItem
-                                  key={index}
-                                  selected={selected}
-                                  onClick={() => {
-                                      setDisplayMonth(dateLib.setMonth(displayMonth, index))
-                                      setView('day')
-                                  }}
-                              >
-                                  {label}
-                              </DockedListItem>
-                          )
-                      })
-                    : years.map(year => {
-                          const selected = year === dateLib.getYear(displayMonth)
-                          return (
-                              <DockedListItem
-                                  key={year}
-                                  buttonRef={selected ? selectedYearRef : undefined}
-                                  selected={selected}
-                                  onClick={() => {
-                                      setDisplayMonth(dateLib.setYear(displayMonth, year))
-                                      setView('day')
-                                  }}
-                              >
-                                  {formatYear(year, dateLib, dayPickerProps.formatters)}
-                              </DockedListItem>
-                          )
-                      })}
+            <div
+                ref={listRef}
+                id={panelId}
+                role='listbox'
+                aria-label={isMonthView ? t.selectMonth : t.selectYear}
+                className='relative flex max-h-113 flex-col overflow-y-auto pb-5'
+                onKeyDown={event => handleOptionKeyDown(event, 1, () => closeView(true))}
+            >
+                {isMonthView
+                    ? monthLabels.map((label, index) => (
+                          <DockedListItem
+                              key={index}
+                              selected={index === dateLib.getMonth(displayMonth)}
+                              onClick={() => select(dateLib.setMonth(displayMonth, index))}
+                          >
+                              {label}
+                          </DockedListItem>
+                      ))
+                    : years.map(year => (
+                          <DockedListItem
+                              key={year}
+                              selected={year === dateLib.getYear(displayMonth)}
+                              onClick={() => select(dateLib.setYear(displayMonth, year))}
+                          >
+                              {formatYear(year, dateLib, dayPickerProps.formatters)}
+                          </DockedListItem>
+                      ))}
             </div>
         </>
     )
@@ -822,122 +1105,211 @@ function DockedList() {
 
 function DockedListItem({
     selected,
-    buttonRef,
     children,
     className,
     ...props
 }: React.ComponentProps<'button'> & {
     selected: boolean
-    buttonRef?: React.Ref<HTMLButtonElement>
 }) {
     return (
         <button
-            ref={buttonRef}
             type='button'
+            role='option'
+            aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
             className={cn(
-                'relative flex min-h-12 items-center gap-4 px-4 py-1 text-left text-base leading-6 transition-colors hover:bg-on-surface/8',
+                'relative flex min-h-12 shrink-0 items-center gap-4 px-4 py-1 text-left text-base leading-6 transition-colors duration-150',
+                STATE_LAYER,
+                FOCUS_RING,
+                'focus-visible:-outline-offset-3',
                 selected && 'bg-on-surface/8',
                 className,
             )}
             {...props}
         >
-            <span className='flex size-6 shrink-0 items-center justify-center'>
-                {selected && <CheckIcon />}
-            </span>
+            <span className='flex size-6 shrink-0 items-center justify-center'>{selected && <CheckIcon />}</span>
             <span className='min-w-66'>{children}</span>
         </button>
     )
 }
 
 function YearGrid() {
-    const { yearRange, displayMonth, setDisplayMonth, setView, dateLib, dayPickerProps } = useCalendarContext()
+    const { yearRange, displayMonth, setDisplayMonth, closeView, panelId, dateLib, dayPickerProps, t } =
+        useCalendarContext()
     const years = React.useMemo(() => getYears(yearRange), [yearRange])
     const selectedYear = dateLib.getYear(displayMonth)
-    const selectedYearRef = React.useRef<HTMLButtonElement>(null)
+    const gridRef = React.useRef<HTMLDivElement>(null)
 
-    React.useEffect(() => {
-        selectedYearRef.current?.scrollIntoView({ block: 'center' })
-    }, [selectedYear])
+    useCalendarEnterAnimation(gridRef)
+
+    React.useLayoutEffect(() => {
+        focusSelectedOption(gridRef.current)
+    }, [])
 
     return (
-        <div className='grid max-h-78 w-full grid-cols-[repeat(3,auto)] justify-between gap-y-4 overflow-y-auto px-6 py-6'>
-            {years.map(year => (
-                <button
-                    key={year}
-                    ref={year === selectedYear ? selectedYearRef : undefined}
-                    type='button'
-                    className={cn(
-                        'flex h-9 w-18 items-center justify-center rounded-full text-base leading-6 text-on-surface-variant transition-colors hover:bg-on-surface/8',
-                        year === selectedYear && 'bg-primary font-medium text-on-primary hover:bg-primary',
-                    )}
-                    onClick={() => {
-                        setDisplayMonth(dateLib.setYear(displayMonth, year))
-                        setView('day')
-                    }}
-                >
-                    {formatYear(year, dateLib, dayPickerProps.formatters)}
-                </button>
-            ))}
+        <div
+            ref={gridRef}
+            id={panelId}
+            role='listbox'
+            aria-label={t.selectYear}
+            aria-orientation='horizontal'
+            className='relative grid h-85 w-full grid-cols-[repeat(3,auto)] content-start justify-between gap-y-4 overflow-y-auto px-6 py-4'
+            onKeyDown={event => handleOptionKeyDown(event, 3, () => closeView(true))}
+        >
+            {years.map(year => {
+                const selected = year === selectedYear
+
+                return (
+                    <button
+                        key={year}
+                        type='button'
+                        role='option'
+                        aria-selected={selected}
+                        tabIndex={selected ? 0 : -1}
+                        className={cn(
+                            'relative flex h-9 w-18 items-center justify-center rounded-[18px] text-base leading-6 text-on-surface-variant active:rounded-lg',
+                            SHAPE_TRANSITION,
+                            STATE_LAYER,
+                            FOCUS_RING,
+                            selected && 'bg-primary font-medium text-on-primary',
+                        )}
+                        onClick={() => {
+                            setDisplayMonth(dateLib.setYear(displayMonth, year))
+                            closeView(true)
+                        }}
+                    >
+                        <span className='relative'>{formatYear(year, dateLib, dayPickerProps.formatters)}</span>
+                    </button>
+                )
+            })}
         </div>
     )
+}
+
+// Move focus to the selected option and centre it in the scroll area without scrolling the page.
+function focusSelectedOption(container: HTMLElement | null) {
+    const selected = container?.querySelector<HTMLElement>('[role=option][aria-selected=true]')
+    if (!container || !selected) return
+
+    container.scrollTop = selected.offsetTop - container.clientHeight / 2 + selected.offsetHeight / 2
+    selected.focus({ preventScroll: true })
+}
+
+function handleOptionKeyDown(event: React.KeyboardEvent<HTMLElement>, columns: number, onEscape: () => void) {
+    const options = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role=option]'))
+    const index = options.indexOf(document.activeElement as HTMLElement)
+    let next: number
+
+    switch (event.key) {
+        case 'ArrowRight':
+            if (columns === 1) return
+            next = index + 1
+            break
+        case 'ArrowLeft':
+            if (columns === 1) return
+            next = index - 1
+            break
+        case 'ArrowDown':
+            next = index + columns
+            break
+        case 'ArrowUp':
+            next = index - columns
+            break
+        case 'Home':
+            next = 0
+            break
+        case 'End':
+            next = options.length - 1
+            break
+        case 'Escape':
+            event.preventDefault()
+            onEscape()
+            return
+        default:
+            return
+    }
+
+    event.preventDefault()
+    const target = options[Math.max(0, Math.min(options.length - 1, next))]
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'nearest' })
 }
 
 function CalendarTextInput({
     label,
     value,
     placeholder,
-    helperText,
-    trailingIcon,
+    invalidFormatText,
     className,
+    getError,
     onDateChange,
 }: {
     label: string
     value?: string
     placeholder: string
-    helperText?: string
-    trailingIcon?: React.ReactNode
+    invalidFormatText: string
     className?: string
+    getError?: (date: Date) => string | undefined
     onDateChange: (date: Date | undefined) => void
 }) {
+    const { inputFormat } = useCalendarContext()
     const [text, setText] = React.useState(value ?? '')
+    const [error, setError] = React.useState<string>()
+    const errorId = React.useId()
 
     React.useEffect(() => {
         setText(value ?? '')
+        setError(undefined)
     }, [value])
 
+    const commit = (nextText: string, final: boolean) => {
+        const trimmed = nextText.trim()
+
+        if (!trimmed) {
+            setError(undefined)
+            if (final && value) onDateChange(undefined)
+            return
+        }
+
+        const date = parseInputDate(trimmed, inputFormat)
+        if (!date) {
+            setError(final ? invalidFormatText : undefined)
+            return
+        }
+
+        const nextError = getError?.(date)
+        setError(nextError)
+        if (!nextError && formatInputDate(date, inputFormat) !== value) {
+            onDateChange(date)
+        }
+    }
+
     return (
-        <div className={cn('flex flex-col gap-1', className)}>
-            <label
-                className={cn(
-                    'group relative flex h-14 items-center rounded border pl-4 text-base leading-6 transition-colors',
-                    'border-outline text-on-surface focus-within:[box-shadow:inset_0_0_0_2px_var(--color-primary)]',
-                )}
-            >
-                <span
-                    className={cn(
-                        'absolute -top-2 left-3 bg-surface-container-high px-1 text-xs leading-4',
-                        'text-on-surface-variant group-focus-within:text-primary',
-                    )}
-                >
-                    {label}
-                </span>
-                <input
-                    className='min-w-0 flex-1 bg-transparent outline-none placeholder:text-on-surface-variant'
-                    value={text}
-                    placeholder={placeholder}
-                    inputMode='numeric'
-                    onChange={event => {
-                        const nextValue = event.target.value
-                        setText(nextValue)
-                        if (nextValue.length >= 8) {
-                            onDateChange(parseInputDate(nextValue))
-                        }
-                    }}
-                    onBlur={() => onDateChange(parseInputDate(text))}
-                />
-                {trailingIcon && <span className='flex h-12 w-12 shrink-0 items-center justify-center'>{trailingIcon}</span>}
-            </label>
-            {helperText && <p className='px-4 text-xs leading-4 text-on-surface-variant'>{helperText}</p>}
+        <div className={className}>
+            <TextField
+                label={label}
+                value={text}
+                placeholder={placeholder}
+                inputMode='numeric'
+                autoComplete='off'
+                error={!!error}
+                helperText={error}
+                aria-invalid={!!error || undefined}
+                aria-describedby={errorId}
+                onChange={event => {
+                    const nextValue = event.target.value
+                    setText(nextValue)
+                    commit(nextValue, inputFormat.pattern.test(nextValue.trim()))
+                }}
+                onBlur={() => commit(text, true)}
+                onKeyDown={event => {
+                    if (event.key === 'Enter') commit(text, true)
+                }}
+            />
+            {/* The visible helper text is not a live region, so announce errors separately. */}
+            <span id={errorId} aria-live='polite' className='sr-only'>
+                {error}
+            </span>
         </div>
     )
 }
@@ -1024,7 +1396,7 @@ function CalendarActionButton({
     )
 }
 
-function CalendarClearButton({
+function CalendarClear({
     children,
     className,
     onClear,
@@ -1037,7 +1409,7 @@ function CalendarClearButton({
 
     return (
         <CalendarActionButton
-            dataSlot='calendar-clear-button'
+            dataSlot='calendar-clear'
             className={cn('mr-auto', className)}
             onClick={onClick}
             action={() => {
@@ -1051,7 +1423,7 @@ function CalendarClearButton({
     )
 }
 
-function CalendarTodayButton({
+function CalendarToday({
     children,
     className,
     disabled,
@@ -1066,7 +1438,7 @@ function CalendarTodayButton({
 
     return (
         <CalendarActionButton
-            dataSlot='calendar-today-button'
+            dataSlot='calendar-today'
             className={cn('mr-auto', className)}
             disabled={disabled || isTodayDisabled}
             onClick={onClick}
@@ -1081,7 +1453,7 @@ function CalendarTodayButton({
     )
 }
 
-function CalendarCancelButton({
+function CalendarCancel({
     children,
     onCancel,
     onClick,
@@ -1091,7 +1463,7 @@ function CalendarCancelButton({
 }) {
     return (
         <CalendarActionButton
-            dataSlot='calendar-cancel-button'
+            dataSlot='calendar-cancel'
             onClick={onClick}
             action={() => {
                 onCancel?.()
@@ -1103,7 +1475,7 @@ function CalendarCancelButton({
     )
 }
 
-function CalendarConfirmButton({
+function CalendarConfirm({
     children,
     onConfirm,
     onClick,
@@ -1113,7 +1485,7 @@ function CalendarConfirmButton({
 }) {
     return (
         <CalendarActionButton
-            dataSlot='calendar-confirm-button'
+            dataSlot='calendar-confirm'
             onClick={onClick}
             action={() => {
                 onConfirm?.()
@@ -1125,58 +1497,72 @@ function CalendarConfirmButton({
     )
 }
 
+// MD3 Expressive standard icon button: on press the round shape springs to its pressed shape (8px).
 function CalendarIconButton({
     label,
-    wide = false,
-    square = false,
+    className,
     children,
     ...props
 }: React.ComponentProps<'button'> & {
     label: string
-    wide?: boolean
-    square?: boolean
 }) {
     return (
-        <button
+        <Button
             type='button'
+            variant='standard'
+            size='sm'
+            icon
             aria-label={label}
             className={cn(
-                'group relative flex h-12 shrink-0 items-center justify-center rounded-full text-on-surface-variant outline-none transition-colors hover:bg-on-surface-variant/8 focus-visible:ring-2 focus-visible:ring-primary active:bg-on-surface-variant/10 [&_:is(i,svg)]:size-6',
-                wide ? 'w-13' : 'w-12',
-                square && 'rounded-lg',
+                'active:rounded-lg',
+                'transition-[border-radius] duration-400 ease-(--calendar-spring) motion-reduce:transition-none',
+                FOCUS_RING,
+                className,
             )}
             {...props}
         >
             {children}
-            <Ripple />
-        </button>
+        </Button>
     )
 }
 
 function CalendarMenuButton({
     children,
+    className,
     expanded = false,
+    viewToggle,
     ...props
 }: React.ComponentProps<'button'> & {
     expanded?: boolean
+    viewToggle?: CalendarView
 }) {
+    const { panelId } = useCalendarContext()
+
     return (
-        <button
+        <Button
             type='button'
-            className='group relative flex items-center justify-center gap-2 rounded-full py-2.5 pr-1 pl-2 text-sm leading-5 font-medium text-on-surface-variant outline-none transition-colors hover:bg-on-surface-variant/8 focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-38'
+            variant='standard'
+            size='sm'
+            data-calendar-view-toggle={viewToggle}
+            aria-haspopup='listbox'
+            aria-expanded={expanded}
+            aria-controls={expanded ? panelId : undefined}
+            className={cn(
+                'gap-2 pr-1 pl-2 active:rounded-lg',
+                'transition-[border-radius] duration-400 ease-(--calendar-spring) motion-reduce:transition-none',
+                FOCUS_RING,
+                className,
+            )}
             {...props}
         >
             <span>{children}</span>
-            {!props.disabled && (
-                <ArrowDropDownIcon
-                    className={cn(
-                        'size-4.5 transition-transform',
-                        expanded && 'rotate-180',
-                    )}
-                />
-            )}
-            <Ripple />
-        </button>
+            <ArrowDropDownIcon
+                className={cn(
+                    'size-4.5 transition-transform duration-150 ease-[cubic-bezier(0.2,0,0,1)]',
+                    expanded && 'rotate-180',
+                )}
+            />
+        </Button>
     )
 }
 
@@ -1203,18 +1589,31 @@ function getMonthLabels(dateLib: DateLib, formatters: DayPickerProps['formatters
     return Array.from({ length: 12 }, (_, index) => formatMonth(dateLib.newDate(year, index, 1), dateLib))
 }
 
-function formatHeaderLabel(value: CalendarSelectionValue, isRange: boolean, dateLib: DateLib) {
+function formatHeaderLabel(
+    value: CalendarSelectionValue,
+    isRange: boolean,
+    isInputMode: boolean,
+    dateLib: DateLib,
+    t: CalendarTranslations,
+) {
     if (isRange) {
-        return formatRangeHeaderLabel(isDateRangeValue(value) ? value : undefined, dateLib)
+        return formatRangeHeaderLabel(isDateRangeValue(value) ? value : undefined, isInputMode, dateLib, t)
     }
 
-    return isDate(value) ? dateLib.format(value, 'EEE, MMM d') : 'Select date'
+    if (isDate(value)) return dateLib.format(value, 'EEE, MMM d')
+    return isInputMode ? t.enterDate : t.selectDate
 }
 
-function formatRangeHeaderLabel(range: DateRange | undefined, dateLib: DateLib) {
-    if (!range?.from && !range?.to) return 'Select dates'
+function formatRangeHeaderLabel(
+    range: DateRange | undefined,
+    isInputMode: boolean,
+    dateLib: DateLib,
+    t: CalendarTranslations,
+) {
+    if (!range?.from && !range?.to) return isInputMode ? t.enterDates : t.selectDates
     if (range.from && !range.to) return formatShortHeaderDate(range.from, dateLib)
     if (!range.from && range.to) return formatShortHeaderDate(range.to, dateLib)
+    if (range.from && range.to && dateLib.isSameDay(range.from, range.to)) return formatShortHeaderDate(range.from, dateLib)
     return `${formatShortHeaderDate(range.from, dateLib)} - ${formatShortHeaderDate(range.to, dateLib)}`
 }
 
@@ -1281,20 +1680,54 @@ function getDateLibLocale(locale: CalendarDayPickerOptions['locale']): CalendarD
     } as CalendarDateLibOptions['locale']
 }
 
-function formatInputDate(date?: Date) {
-    if (!date) return ''
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const day = String(date.getDate()).padStart(2, '0')
-    return `${month}/${day}/${date.getFullYear()}`
+// Field order and separator come from the locale's short date pattern (en-US `MM/dd/yyyy`, de `dd.MM.y`,
+// zh-CN `yy-MM-dd`); the year is always typed with four digits.
+function getInputDateFormat(locale: CalendarDateLibOptions['locale']): InputDateFormat {
+    const source = locale?.formatLong?.date({ width: 'short' }) ?? 'MM/dd/yyyy'
+    const tokens = (source.match(/[dMy]/g) ?? []) as InputDateToken[]
+    const order = tokens.filter((token, index) => tokens.indexOf(token) === index)
+    const resolvedOrder: InputDateToken[] = order.length === 3 ? order : ['M', 'd', 'y']
+    const separator = source.match(/[^dMy']/)?.[0] ?? '/'
+    const escapedSeparator = separator.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+
+    return {
+        order: resolvedOrder,
+        separator,
+        placeholder: resolvedOrder.map(token => (token === 'y' ? 'yyyy' : token === 'M' ? 'mm' : 'dd')).join(separator),
+        pattern: new RegExp(
+            `^${resolvedOrder.map(token => (token === 'y' ? '\\d{4}' : '\\d{2}')).join(escapedSeparator)}$`,
+        ),
+    }
 }
 
-function parseInputDate(value: string) {
-    const match = value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
-    if (!match) return undefined
+function formatInvalidFormatText(t: CalendarTranslations, placeholder: string) {
+    return t.invalidFormat.replace('{format}', placeholder)
+}
 
-    const month = Number(match[1])
-    const day = Number(match[2])
-    const year = Number(match[3])
+function formatInputDate(date: Date | undefined, format: InputDateFormat) {
+    if (!date) return ''
+
+    const parts: Record<InputDateToken, string> = {
+        d: String(date.getDate()).padStart(2, '0'),
+        M: String(date.getMonth() + 1).padStart(2, '0'),
+        y: String(date.getFullYear()).padStart(4, '0'),
+    }
+    return format.order.map(token => parts[token]).join(format.separator)
+}
+
+function parseInputDate(value: string, format: InputDateFormat) {
+    const parts = value.trim().split(/\D+/)
+    if (parts.length !== 3 || parts.some(part => !part)) return undefined
+
+    const values: Partial<Record<InputDateToken, string>> = {}
+    format.order.forEach((token, index) => {
+        values[token] = parts[index]
+    })
+    if (values.y?.length !== 4 || (values.M?.length ?? 0) > 2 || (values.d?.length ?? 0) > 2) return undefined
+
+    const month = Number(values.M)
+    const day = Number(values.d)
+    const year = Number(values.y)
     const date = new Date(year, month - 1, day)
 
     if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
@@ -1397,6 +1830,21 @@ function isCalendarDateDisabled(
     return dateMatchModifiers(date, disabled, dateLib)
 }
 
+function isCalendarDateOutOfBounds(
+    date: Date,
+    options: Pick<CalendarProps, 'startMonth' | 'endMonth' | 'fromYear' | 'toYear'>,
+) {
+    const monthIndex = getMonthIndex(date)
+    const year = date.getFullYear()
+
+    if (options.startMonth && monthIndex < getMonthIndex(options.startMonth)) return true
+    if (options.endMonth && monthIndex > getMonthIndex(options.endMonth)) return true
+    if (options.fromYear !== undefined && year < options.fromYear) return true
+    if (options.toYear !== undefined && year > options.toYear) return true
+
+    return false
+}
+
 function isCalendarRangeDisabled(
     range: DateRange | undefined,
     disabled: CalendarDayPickerOptions['disabled'],
@@ -1409,6 +1857,30 @@ function isCalendarRangeDisabled(
     if (!excludeDisabled || !range.from || !range.to) return false
 
     return rangeContainsModifiers(getOrderedDateRange(range.from, range.to), disabled, dateLib)
+}
+
+// MD3 range selection (Compose `DateRangePicker`): with no range or a complete one, a click starts a new range;
+// with only a start, a click on or after it sets the end and a click before it moves the start.
+// Day Picker's default instead keeps adjusting a complete range, which always moves the end for clicks inside it.
+function getNextRangeSelection(
+    date: Date,
+    range: DateRange | undefined,
+    options: CalendarDayPickerOptions,
+    dateLib: DateLib,
+): DateRange {
+    const from = range?.from
+    if (!from || range?.to || dateLib.differenceInCalendarDays(date, from) < 0) {
+        return { from: date, to: undefined }
+    }
+
+    const nights = dateLib.differenceInCalendarDays(date, from)
+    const min = 'min' in options && typeof options.min === 'number' ? options.min : 0
+    const max = 'max' in options && typeof options.max === 'number' ? options.max : 0
+    if ((max > 0 && nights > max) || (min > 1 && nights < min)) {
+        return { from: date, to: undefined }
+    }
+
+    return { from, to: date }
 }
 
 function getRangeExcludeDisabled(options: CalendarDayPickerOptions) {
@@ -1442,11 +1914,12 @@ export {
     CalendarRangeInputPicker,
     CalendarPicker,
     CalendarFooter,
-    CalendarClearButton,
-    CalendarTodayButton,
-    CalendarCancelButton,
-    CalendarConfirmButton,
+    CalendarClear,
+    CalendarToday,
+    CalendarCancel,
+    CalendarConfirm,
     type CalendarProps,
     type CalendarSelectionValue,
+    type CalendarTranslations,
     type CalendarView,
 }

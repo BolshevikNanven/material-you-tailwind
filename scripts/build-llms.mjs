@@ -48,7 +48,10 @@ function componentMarkdown(item) {
     // The preview above Installation is the overview example; the others sit under their own example headings.
     body = body.replace(/^\s*<ComponentPreview>/, '## Example\n\n<ComponentPreview>')
     body = body.replace(/<ComponentPreview>\s*<(\w+) \/>\s*<\/ComponentPreview>/g, (_, name) => demoCode(name, item.name))
-    const leftover = body.replace(/```[\s\S]*?```/g, '').match(/<[A-Z]\w*[\s>/]/)
+    const leftover = body
+        .replace(/```[\s\S]*?```/g, '')
+        .replace(/`[^`\n]*`/g, '')
+        .match(/<[A-Z]\w*[\s>/]/)
     if (leftover) throw new Error(`Unhandled MDX element ${leftover[0]} in ${item.name}.mdx`)
     const { summary, aliases, exports } = item.meta
     const lines = [`# ${item.title}`, '', summary, '']

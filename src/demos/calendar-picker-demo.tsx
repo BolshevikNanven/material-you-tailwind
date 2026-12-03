@@ -5,13 +5,13 @@ import * as React from 'react'
 import { Button } from '@/components/ui/button'
 import {
     Calendar,
-    CalendarCancelButton,
+    CalendarCancel,
     CalendarCompactPicker,
-    CalendarConfirmButton,
+    CalendarConfirm,
     CalendarFooter,
     CalendarHeader,
     CalendarPicker,
-    CalendarTodayButton,
+    CalendarToday,
 } from '@/components/ui/calendar'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -73,9 +73,9 @@ export function CalendarPopoverPickerDemo() {
                 >
                     <CalendarPicker />
                     <CalendarFooter>
-                        <CalendarTodayButton>Today</CalendarTodayButton>
-                        <CalendarCancelButton onCancel={() => setOpen(false)}>Cancel</CalendarCancelButton>
-                        <CalendarConfirmButton onConfirm={() => setOpen(false)}>OK</CalendarConfirmButton>
+                        <CalendarToday>Today</CalendarToday>
+                        <CalendarCancel onCancel={() => setOpen(false)}>Cancel</CalendarCancel>
+                        <CalendarConfirm onConfirm={() => setOpen(false)}>OK</CalendarConfirm>
                     </CalendarFooter>
                 </Calendar>
             </PopoverContent>
@@ -101,8 +101,8 @@ export function CalendarDialogCompactPickerDemo() {
                     <CalendarHeader />
                     <CalendarCompactPicker />
                     <CalendarFooter>
-                        <CalendarCancelButton onCancel={() => setOpen(false)}>Cancel</CalendarCancelButton>
-                        <CalendarConfirmButton onConfirm={() => setOpen(false)}>OK</CalendarConfirmButton>
+                        <CalendarCancel onCancel={() => setOpen(false)}>Cancel</CalendarCancel>
+                        <CalendarConfirm onConfirm={() => setOpen(false)}>OK</CalendarConfirm>
                     </CalendarFooter>
                 </Calendar>
             </DialogContent>

@@ -5,10 +5,10 @@ import type { Matcher } from 'react-day-picker'
 
 import {
     Calendar,
-    CalendarCancelButton,
-    CalendarClearButton,
+    CalendarCancel,
+    CalendarClear,
     CalendarCompactPicker,
-    CalendarConfirmButton,
+    CalendarConfirm,
     CalendarFooter,
     CalendarHeader,
 } from '@/components/ui/calendar'
@@ -27,9 +27,9 @@ export function CalendarDemo() {
             <CalendarHeader />
             <CalendarCompactPicker />
             <CalendarFooter>
-                <CalendarClearButton>Clear</CalendarClearButton>
-                <CalendarCancelButton>Cancel</CalendarCancelButton>
-                <CalendarConfirmButton>OK</CalendarConfirmButton>
+                <CalendarClear>Clear</CalendarClear>
+                <CalendarCancel>Cancel</CalendarCancel>
+                <CalendarConfirm>OK</CalendarConfirm>
             </CalendarFooter>
         </Calendar>
     )

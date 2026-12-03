@@ -5,13 +5,13 @@ import type { DateRange } from 'react-day-picker'
 
 import {
     Calendar,
-    CalendarCancelButton,
-    CalendarClearButton,
-    CalendarConfirmButton,
+    CalendarCancel,
+    CalendarClear,
+    CalendarConfirm,
     CalendarFooter,
     CalendarHeader,
     CalendarRangePicker,
-    CalendarTodayButton,
+    CalendarToday,
 } from '@/components/ui/calendar'
 
 export function CalendarRangeDemo() {
@@ -26,11 +26,11 @@ export function CalendarRangeDemo() {
             <CalendarRangePicker />
             <CalendarFooter>
                 <div className='mr-auto flex gap-2'>
-                    <CalendarClearButton className='mr-0'>Clear</CalendarClearButton>
-                    <CalendarTodayButton className='mr-0'>Today</CalendarTodayButton>
+                    <CalendarClear className='mr-0'>Clear</CalendarClear>
+                    <CalendarToday className='mr-0'>Today</CalendarToday>
                 </div>
-                <CalendarCancelButton>Cancel</CalendarCancelButton>
-                <CalendarConfirmButton>OK</CalendarConfirmButton>
+                <CalendarCancel>Cancel</CalendarCancel>
+                <CalendarConfirm>OK</CalendarConfirm>
             </CalendarFooter>
         </Calendar>
     )

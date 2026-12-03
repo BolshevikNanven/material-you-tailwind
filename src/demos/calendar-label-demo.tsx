@@ -2,29 +2,57 @@
 
 import * as React from 'react'
 import type { DateRange } from 'react-day-picker'
+import { zhCN } from 'react-day-picker/locale'
 
 import {
     Calendar,
-    CalendarCancelButton,
-    CalendarClearButton,
+    CalendarCancel,
+    CalendarClear,
     CalendarCompactPicker,
-    CalendarConfirmButton,
+    CalendarConfirm,
     CalendarFooter,
     CalendarHeader,
+    CalendarInputPicker,
     type CalendarSelectionValue,
+    type CalendarTranslations,
 } from '@/components/ui/calendar'
+
+const translations: Partial<CalendarTranslations> = {
+    selectDate: '选择日期',
+    enterDate: '输入日期',
+    switchToInput: '切换到输入',
+    switchToCalendar: '切换到日历',
+    previousMonth: '上个月',
+    nextMonth: '下个月',
+    selectYear: '选择年份',
+    date: '日期',
+    invalidFormat: '格式无效，请使用 {format}',
+    outOfRange: '超出可选范围',
+}
 
 export function CalendarLabelDemo() {
     const [date, setDate] = React.useState<Date | undefined>(new Date(2025, 7, 17))
+    const [isInputPicker, setIsInputPicker] = React.useState(false)
 
     return (
-        <Calendar mode='single' selected={date} onSelect={value => setDate(value as Date | undefined)}>
-            <CalendarHeader title='预约日期' label={formatCalendarLabel} />
-            <CalendarCompactPicker />
+        <Calendar
+            locale={zhCN}
+            translations={translations}
+            mode='single'
+            selected={date}
+            onSelect={value => setDate(value as Date | undefined)}
+        >
+            <CalendarHeader
+                title='预约日期'
+                label={formatCalendarLabel}
+                showVariantToggle
+                onVariantToggle={() => setIsInputPicker(prev => !prev)}
+            />
+            {isInputPicker ? <CalendarInputPicker /> : <CalendarCompactPicker />}
             <CalendarFooter>
-                <CalendarClearButton>清除</CalendarClearButton>
-                <CalendarCancelButton>取消</CalendarCancelButton>
-                <CalendarConfirmButton>保存</CalendarConfirmButton>
+                <CalendarClear>清除</CalendarClear>
+                <CalendarCancel>取消</CalendarCancel>
+                <CalendarConfirm>保存</CalendarConfirm>
             </CalendarFooter>
         </Calendar>
     )

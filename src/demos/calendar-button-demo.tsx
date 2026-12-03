@@ -5,13 +5,13 @@ import * as React from 'react'
 import { Button } from '@/components/ui/button'
 import {
     Calendar,
-    CalendarCancelButton,
-    CalendarClearButton,
+    CalendarCancel,
+    CalendarClear,
     CalendarCompactPicker,
-    CalendarConfirmButton,
+    CalendarConfirm,
     CalendarFooter,
     CalendarHeader,
-    CalendarTodayButton,
+    CalendarToday,
 } from '@/components/ui/calendar'
 
 export function CalendarButtonDemo() {
@@ -23,25 +23,25 @@ export function CalendarButtonDemo() {
             <CalendarCompactPicker />
             <CalendarFooter>
                 <div className='mr-auto flex gap-2'>
-                    <CalendarClearButton asChild className='mr-0'>
+                    <CalendarClear asChild className='mr-0'>
                         <Button variant='outline' size='sm'>
                             Clear
                         </Button>
-                    </CalendarClearButton>
-                    <CalendarTodayButton asChild className='mr-0'>
+                    </CalendarClear>
+                    <CalendarToday asChild className='mr-0'>
                         <Button variant='tonal' size='sm'>
                             Today
                         </Button>
-                    </CalendarTodayButton>
+                    </CalendarToday>
                 </div>
-                <CalendarCancelButton asChild>
+                <CalendarCancel asChild>
                     <Button variant='text' size='sm'>
                         Cancel
                     </Button>
-                </CalendarCancelButton>
-                <CalendarConfirmButton asChild>
+                </CalendarCancel>
+                <CalendarConfirm asChild>
                     <Button size='sm'>OK</Button>
-                </CalendarConfirmButton>
+                </CalendarConfirm>
             </CalendarFooter>
         </Calendar>
     )

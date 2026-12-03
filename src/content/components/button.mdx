@@ -41,13 +41,71 @@ import { Button } from "@/components/ui/button"
 <Button>Button</Button>
 ```
 
+## Examples
+
+### Variants
+
+Choose from all six variants: filled (`default`), tonal, outlined, elevated, text and standard. The `standard` variant uses a neutral foreground without a filled container or border.
+
+<ComponentPreview>
+    <ButtonVariantsDemo />
+</ComponentPreview>
+
+### Sizes
+
+Use `size` to choose a small, medium or large button. Medium is the default.
+
+<ComponentPreview>
+    <ButtonSizesDemo />
+</ComponentPreview>
+
+### Shape
+
+Buttons are fully rounded by default. Use `square` for a shape with smaller, rounded corners.
+
+<ComponentPreview>
+    <ButtonShapeDemo />
+</ComponentPreview>
+
+### With icons
+
+Place an icon before or after the label. Spacing and icon size follow the button's size automatically.
+
+<ComponentPreview>
+    <ButtonWithIconDemo />
+</ComponentPreview>
+
+### Icon buttons
+
+Use `icon` for an icon-only button, and give it an `aria-label` to describe the action. The `standard` variant displays an icon without a filled container or border.
+
+<ComponentPreview>
+    <ButtonIconDemo />
+</ComponentPreview>
+
+### Disabled
+
+Use `disabled` to prevent interaction when an action is unavailable.
+
+<ComponentPreview>
+    <ButtonDisabledDemo />
+</ComponentPreview>
+
+### As a link
+
+Use `asChild` to style a link as a button while preserving link navigation.
+
+<ComponentPreview>
+    <ButtonLinkDemo />
+</ComponentPreview>
+
 ## API Reference
 
 ### Button
 
 | Prop | type | default |
 | :--- | :--- | :--- |
-| variant | `default` \| `tonal` \| `outline` \| `elevated` \| `text` | `default` |
+| variant | `default` \| `tonal` \| `outline` \| `elevated` \| `text` \| `standard` | `default` |
 | size | `sm` \| `md` \| `lg` | `md` |
 | square | `boolean` | `false` |
 | icon | `boolean` | `false` |

@@ -4,9 +4,9 @@ import * as React from 'react'
 
 import {
     Calendar,
-    CalendarCancelButton,
-    CalendarClearButton,
-    CalendarConfirmButton,
+    CalendarCancel,
+    CalendarClear,
+    CalendarConfirm,
     CalendarFooter,
     CalendarHeader,
     CalendarInputPicker,
@@ -20,9 +20,9 @@ export function CalendarInputDemo() {
             <CalendarHeader />
             <CalendarInputPicker />
             <CalendarFooter>
-                <CalendarClearButton>Clear</CalendarClearButton>
-                <CalendarCancelButton>Cancel</CalendarCancelButton>
-                <CalendarConfirmButton>OK</CalendarConfirmButton>
+                <CalendarClear>Clear</CalendarClear>
+                <CalendarCancel>Cancel</CalendarCancel>
+                <CalendarConfirm>OK</CalendarConfirm>
             </CalendarFooter>
         </Calendar>
     )

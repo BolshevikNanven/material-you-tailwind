@@ -4,11 +4,11 @@ import * as React from 'react'
 
 import {
     Calendar,
-    CalendarCancelButton,
-    CalendarConfirmButton,
+    CalendarCancel,
+    CalendarConfirm,
     CalendarFooter,
     CalendarPicker,
-    CalendarTodayButton,
+    CalendarToday,
 } from '@/components/ui/calendar'
 
 export function CalendarDockedDemo() {
@@ -23,9 +23,9 @@ export function CalendarDockedDemo() {
         >
             <CalendarPicker />
             <CalendarFooter>
-                <CalendarTodayButton>Today</CalendarTodayButton>
-                <CalendarCancelButton>Cancel</CalendarCancelButton>
-                <CalendarConfirmButton>OK</CalendarConfirmButton>
+                <CalendarToday>Today</CalendarToday>
+                <CalendarCancel>Cancel</CalendarCancel>
+                <CalendarConfirm>OK</CalendarConfirm>
             </CalendarFooter>
         </Calendar>
     )

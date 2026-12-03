@@ -4,10 +4,10 @@ import * as React from 'react'
 
 import {
     Calendar,
-    CalendarCancelButton,
-    CalendarClearButton,
+    CalendarCancel,
+    CalendarClear,
     CalendarCompactPicker,
-    CalendarConfirmButton,
+    CalendarConfirm,
     CalendarFooter,
     CalendarHeader,
     CalendarInputPicker,
@@ -22,9 +22,9 @@ export function CalendarToggleDemo() {
             <CalendarHeader showVariantToggle onVariantToggle={() => setIsInputPicker(prev => !prev)} />
             {isInputPicker ? <CalendarInputPicker /> : <CalendarCompactPicker />}
             <CalendarFooter>
-                <CalendarClearButton>Clear</CalendarClearButton>
-                <CalendarCancelButton>Cancel</CalendarCancelButton>
-                <CalendarConfirmButton>OK</CalendarConfirmButton>
+                <CalendarClear>Clear</CalendarClear>
+                <CalendarCancel>Cancel</CalendarCancel>
+                <CalendarConfirm>OK</CalendarConfirm>
             </CalendarFooter>
         </Calendar>
     )
