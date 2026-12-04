@@ -48,8 +48,14 @@ import { Chip } from '@/components/ui/chip'
 | Prop | type | default |
 | :--- | :--- | :--- |
 | variant | `assist` \| `filter` \| `input` \| `suggestion` | `assist` |
-| elevated | `boolean` | `false` |
-| selected | `boolean` | `false` |
+| elevated | `boolean` (not available on `input`) | `false` |
+| selected | `boolean` (sets `aria-pressed` on `filter`) | `false` |
+| disabled | `boolean` | `false` |
 | leadingIcon | `React.ReactNode` | |
 | trailingIcon | `React.ReactNode` | |
+| avatar | `React.ReactNode` (`input` only, replaces `leadingIcon`) | |
+| onRemove | `() => void` (`input` only, renders a separate remove button) | |
+| removeLabel | `string` | `'Remove'` |
 | asChild | `boolean` | `false` |
+
+Renders a `<button type="button">` by default. A selected `filter` chip with no `leadingIcon` shows a check mark.

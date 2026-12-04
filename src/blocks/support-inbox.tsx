@@ -1032,7 +1032,7 @@ function PropertyMenu<T extends string>({
                     asChild
                     leadingIcon={icon}
                     trailingIcon={<i className='icon-[material-symbols--arrow-drop-down-rounded]' />}
-                    className={cn('[&>i]:text-current', className)}
+                    className={cn('*:data-[slot=chip-leading-icon]:text-current *:data-[slot=chip-trailing-icon]:text-current', className)}
                 >
                     <button type='button' aria-label={`${label}: ${value}`}>
                         {value}
@@ -1061,7 +1061,7 @@ function TagMenu({ tags, onChange }: { tags: Tag[]; onChange: (tags: Tag[]) => v
                     asChild
                     leadingIcon={<i className='icon-[material-symbols--label-outline-rounded]' />}
                     trailingIcon={<i className='icon-[material-symbols--arrow-drop-down-rounded]' />}
-                    className='max-w-56 [&>i]:text-current'
+                    className='max-w-56 *:data-[slot=chip-leading-icon]:text-current *:data-[slot=chip-trailing-icon]:text-current'
                 >
                     <button type='button' aria-label={`Tags: ${tags.join(', ') || 'none'}`}>
                         <span className='truncate'>{tags.length ? tags.join(', ') : 'Add tags'}</span>
@@ -1488,16 +1488,11 @@ function Composer({
                         <Chip
                             key={file.name}
                             variant='input'
-                            asChild
                             leadingIcon={<i className='icon-[material-symbols--attach-file-rounded]' />}
+                            removeLabel={`Remove ${file.name}`}
+                            onRemove={() => onDraft({ attachments: attachments.filter(item => item !== file) })}
                         >
-                            <button
-                                type='button'
-                                aria-label={`Remove ${file.name}`}
-                                onClick={() => onDraft({ attachments: attachments.filter(item => item !== file) })}
-                            >
-                                {file.name}
-                            </button>
+                            {file.name}
                         </Chip>
                     ))}
                 </div>

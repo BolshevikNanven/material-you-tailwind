@@ -1512,9 +1512,8 @@ function SleepChip() {
             selected
             leadingIcon={<i className='icon-[material-symbols--bedtime-outline-rounded]' />}
             trailingIcon={<i className='icon-[material-symbols--close-rounded]' />}
-            className='cursor-pointer tabular-nums'
+            className='tabular-nums'
             onClick={() => dispatch({ type: 'sleep', value: 'off' })}
-            role='button'
             aria-label='Cancel sleep timer'
         >
             {player.sleep.endOfTrack ? 'Stops after this song' : `Stops in ${formatTime(player.sleep.remaining!)}`}
@@ -2183,20 +2182,8 @@ function SearchView() {
                             <Chip
                                 key={item}
                                 variant='input'
-                                trailingIcon={
-                                    <button
-                                        type='button'
-                                        aria-label={`Remove ${item}`}
-                                        className='flex cursor-pointer items-center'
-                                        onClick={event => {
-                                            event.stopPropagation()
-                                            setRecent(list => list.filter(entry => entry !== item))
-                                        }}
-                                    >
-                                        <i className='icon-[material-symbols--close-rounded] size-4.5' />
-                                    </button>
-                                }
-                                className='cursor-pointer'
+                                removeLabel={`Remove ${item}`}
+                                onRemove={() => setRecent(list => list.filter(entry => entry !== item))}
                                 onClick={() => {
                                     setQuery(item)
                                     setOpen(true)
