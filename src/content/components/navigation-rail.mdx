@@ -53,6 +53,24 @@ import {
 </NavigationRail>
 ```
 
+## Examples
+
+### Persistent
+
+With the default `persistent` variant, the trigger expands the rail in place. Items morph between the vertical and horizontal layouts.
+
+<ComponentPreview>
+    <NavigationRailPersistentDemo />
+</ComponentPreview>
+
+### Modal
+
+With `modal`, the expanded rail opens over the content with a scrim. Press `Esc` or click the scrim to close it. `hidden` works the same but has no collapsed rail. Use `contained` to keep the overlay inside the parent element.
+
+<ComponentPreview>
+    <NavigationRailDemo />
+</ComponentPreview>
+
 ## API Reference
 
 ### NavigationRail
@@ -73,8 +91,12 @@ import {
 
 ### NavigationRailItem
 
+Renders a `<button>`. Use `asChild` to render a link instead. The active item gets `aria-current="page"`.
+
 | Prop | type | default |
 | :--- | :--- | :--- |
 | active | `boolean` | `false` |
 | icon | `React.ReactNode` | |
+| activeIcon | `React.ReactNode` | `icon` |
+| badge | `React.ReactNode` | |
 | asChild | `boolean` | `false` |

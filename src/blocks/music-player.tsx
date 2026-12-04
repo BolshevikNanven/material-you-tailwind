@@ -3936,20 +3936,13 @@ export default function MusicPlayerBlock() {
                         {destinations.map(d => (
                             <NavigationBarItem
                                 key={d.value}
-                                asChild
                                 active={tab === d.value}
-                                icon={
-                                    <span className='relative flex'>
-                                        <i className={cn(tab === d.value ? d.activeIcon : d.icon, 'size-6')} />
-                                        {d.value === 'library' && newSongs > 0 && (
-                                            <Badge className='absolute -top-1 -right-2'>{newSongs}</Badge>
-                                        )}
-                                    </span>
-                                }
+                                icon={<i className={d.icon} />}
+                                activeIcon={<i className={d.activeIcon} />}
+                                badge={d.value === 'library' && newSongs > 0 && <Badge>{newSongs}</Badge>}
+                                onClick={() => navigate(d.value)}
                             >
-                                <button type='button' onClick={() => navigate(d.value)}>
-                                    {d.label}
-                                </button>
+                                {d.label}
                             </NavigationBarItem>
                         ))}
                     </NavigationBar>

@@ -53,16 +53,102 @@ const NavigationContext = React.createContext<NavigationContextValue>({
     setPortalContainer: () => {},
 })
 
+// MD3 Expressive default spatial spring (damping 0.9, stiffness 700), sampled as CSS linear().
+const SPRING_EASING = 'linear(0,0.1,0.295,0.493,0.658,0.782,0.868,0.924,0.959,0.98,0.992,0.998,1,1.001,1.002,1.001,1)'
+const SPRING_DURATION = 320
+
+function prefersReducedMotion() {
+    return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+type Box = { x: number; y: number; width: number; height: number }
+
+function measure(el: HTMLElement | null, origin: DOMRect): Box | null {
+    if (!el) return null
+    const rect = el.getBoundingClientRect()
+    return { x: rect.left - origin.left, y: rect.top - origin.top, width: rect.width, height: rect.height }
+}
+
+type MorphRefs = {
+    shape: React.RefObject<HTMLElement | null>
+    icon: React.RefObject<HTMLElement | null>
+    label: React.RefObject<HTMLElement | null>
+}
+type MorphSnapshot = { item: DOMRect; icon: Box | null; label: Box | null }
+
+// The item element, found through its shape (always a direct child) rather than a ref on the item:
+// with `asChild`, Slot composes a new ref callback every render, so React detaches the item's ref
+// during the commit and only re-attaches it after the children's componentDidUpdate has run.
+function itemOf(refs: MorphRefs) {
+    return refs.shape.current?.parentElement ?? null
+}
+
+// Morphs an item between its vertical (collapsed) and horizontal (expanded) layouts: the item
+// animates its size while the icon and label slide (FLIP) from where they were. A class is used
+// because getSnapshotBeforeUpdate is the one place React lets us read the old layout before the
+// DOM changes; reading rects (not offsets) also captures an in-flight morph, so reversing is smooth.
+class ItemMorph extends React.Component<{ expanded: boolean; refs: MorphRefs }> {
+    getSnapshotBeforeUpdate(prev: { expanded: boolean }): MorphSnapshot | null {
+        const itemEl = itemOf(this.props.refs)
+        if (prev.expanded === this.props.expanded || !itemEl) return null
+        const item = itemEl.getBoundingClientRect()
+        return {
+            item,
+            icon: measure(this.props.refs.icon.current, item),
+            label: measure(this.props.refs.label.current, item),
+        }
+    }
+
+    componentDidUpdate(_prev: unknown, _state: unknown, before: MorphSnapshot | null) {
+        const { icon: iconRef, label: labelRef } = this.props.refs
+        const itemEl = itemOf(this.props.refs)
+        if (!before || !itemEl || prefersReducedMotion()) return
+
+        const targets = [itemEl, iconRef.current, labelRef.current].filter(Boolean) as HTMLElement[]
+        targets.forEach(el => el.getAnimations().forEach(a => a.cancel()))
+
+        // Measure every target before animating anything: the item's size animation applies immediately.
+        const item = itemEl.getBoundingClientRect()
+        const icon = measure(iconRef.current, item)
+        const label = measure(labelRef.current, item)
+        const options: KeyframeAnimationOptions = { duration: SPRING_DURATION, easing: SPRING_EASING }
+
+        itemEl.animate(
+            [
+                { width: `${before.item.width}px`, height: `${before.item.height}px` },
+                { width: `${item.width}px`, height: `${item.height}px` },
+            ],
+            options,
+        )
+
+        const slide = (el: HTMLElement | null, from: Box | null, to: Box | null, scale: boolean) => {
+            if (!el || !from || !to || !to.width) return
+            const s = scale ? from.width / to.width : 1
+            el.animate(
+                [{ transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${s})` }, { transform: 'none' }],
+                options,
+            )
+        }
+        slide(iconRef.current, before.icon, icon, false)
+        slide(labelRef.current, before.label, label, true)
+    }
+
+    render() {
+        return null
+    }
+}
+
+// Shared Tailwind classes for the spring; kept as literals so Tailwind can see them.
+const SPRING =
+    'duration-320 ease-[linear(0,0.1,0.295,0.493,0.658,0.782,0.868,0.924,0.959,0.98,0.992,0.998,1,1.001,1.002,1.001,1)] motion-reduce:transition-none'
+
 const railItemVariants = cva(
-    'relative mx-4 flex cursor-pointer text-xs text-on-surface-variant transition-colors select-none',
+    'group/navigation-rail-item relative mx-4 flex shrink-0 cursor-pointer text-on-surface-variant outline-none select-none',
     {
         variants: {
             horizon: {
-                true: [
-                    'flex h-14 w-fit items-center gap-2 rounded-full px-4 text-sm',
-                    'hover:bg-on-secondary-container/8 active:bg-on-secondary-container/10',
-                ],
-                false: 'mb-1 flex w-14 flex-col items-center justify-center gap-1 py-1.5 transition-none',
+                true: 'h-14 w-fit flex-row items-start gap-2 px-4 pt-4 text-sm',
+                false: 'mb-1 h-16 w-14 flex-col items-start gap-2 pt-2.5 text-xs',
             },
         },
         defaultVariants: {
@@ -70,45 +156,102 @@ const railItemVariants = cva(
         },
     },
 )
+
+type NavigationRailItemProps = React.ComponentProps<'button'> & {
+    icon: React.ReactNode
+    /** Icon shown while the item is active, usually the filled version of `icon`. */
+    activeIcon?: React.ReactNode
+    /** A `<Badge />` anchored to the icon. */
+    badge?: React.ReactNode
+    active?: boolean
+    asChild?: boolean
+}
+
 const NavigationRailItem = React.memo(function NavigationRailItem({
-    active,
+    active = false,
     icon,
+    activeIcon,
+    badge,
     className,
     children,
     asChild,
+    ref,
     ...props
-}: React.ComponentProps<'div'> & { icon: React.ReactNode; active?: boolean; asChild?: boolean }) {
+}: NavigationRailItemProps) {
     const { expanded } = React.useContext(NavigationContext)
-    const Comp = asChild ? Slot : 'div'
+    const Comp = asChild ? Slot : 'button'
+
+    const iconRef = React.useRef<HTMLSpanElement>(null)
+    const labelRef = React.useRef<HTMLSpanElement>(null)
+    const shapeRef = React.useRef<HTMLSpanElement>(null)
+    const [morphRefs] = React.useState<MorphRefs>(() => ({
+        shape: shapeRef,
+        icon: iconRef,
+        label: labelRef,
+    }))
+
+    // The active indicator, state layer, ripple and focus ring share one shape that morphs with the item.
+    const shape = cn(
+        'absolute left-0 w-full rounded-full transition-[top,height,scale]',
+        SPRING,
+        expanded ? 'top-0 h-full' : 'top-1.5 h-8',
+    )
 
     const Adornments = (child: React.ReactNode) => (
         <>
+            <ItemMorph expanded={expanded} refs={morphRefs} />
+            <span aria-hidden='true' className={cn(shape, 'bg-secondary-container', active ? 'scale-x-100' : 'scale-x-0')} />
             <span
+                ref={shapeRef}
+                aria-hidden='true'
                 className={cn(
-                    'absolute rounded-full bg-secondary-container transition-[scale_width] ease-out',
-                    active ? 'scale-x-100' : 'scale-x-0',
-                    expanded ? 'top-0 left-0 h-full w-full' : 'top-1.5 h-8 w-14',
+                    shape,
+                    'group-focus-visible/navigation-rail-item:outline-3 group-focus-visible/navigation-rail-item:outline-offset-2 group-focus-visible/navigation-rail-item:outline-secondary group-focus-visible/navigation-rail-item:outline-solid',
+                    active
+                        ? 'group-hover/navigation-rail-item:bg-on-secondary-container/8 group-focus-visible/navigation-rail-item:bg-on-secondary-container/10 group-active/navigation-rail-item:bg-on-secondary-container/10'
+                        : 'group-hover/navigation-rail-item:bg-on-surface-variant/8 group-focus-visible/navigation-rail-item:bg-on-surface-variant/10 group-active/navigation-rail-item:bg-on-surface-variant/10',
                 )}
             />
+            <Ripple className={cn(shape, 'rounded-full', active ? 'text-on-secondary-container' : 'text-on-surface-variant')} />
             <span
-                data-active={!!active}
+                ref={iconRef}
+                data-slot='navigation-rail-item-icon'
                 className={cn(
-                    'flex items-center justify-center text-on-secondary-container transition-colors [&>:is(i,svg)]:size-6',
-                    !expanded &&
-                        'h-8 w-14 rounded-2xl group-hover/navigation-rail-item:bg-on-secondary-container/8 group-active/navigation-rail-item:bg-on-secondary-container/10',
+                    'relative z-10 flex size-6 shrink-0 items-center justify-center transition-colors [&>:is(i,svg)]:size-6',
+                    !expanded && 'ml-4',
+                    active ? 'text-on-secondary-container' : 'text-on-surface-variant',
                 )}
             >
-                {icon}
+                {active && activeIcon ? activeIcon : icon}
+                {badge && (
+                    <span className='absolute -top-0.5 left-3 flex has-data-[size=sm]:top-0 has-data-[size=sm]:left-4.5'>
+                        {badge}
+                    </span>
+                )}
             </span>
-            <div className='z-10 text-center'>{child}</div>
+            <span
+                ref={labelRef}
+                data-slot='navigation-rail-item-label'
+                className={cn(
+                    'relative z-10 origin-top-left whitespace-nowrap transition-colors',
+                    // Both layouts are anchored to the top-left, so the item's size animation never moves its content.
+                    expanded ? 'mt-0.5' : 'ml-7 -translate-x-1/2',
+                    active && (expanded ? 'text-on-secondary-container' : 'text-secondary'),
+                )}
+            >
+                {child}
+            </span>
         </>
     )
 
     return (
         <Comp
+            ref={ref}
             data-slot='navigation-rail-item'
-            data-active={!!active}
-            className={cn('group/navigation-rail-item', railItemVariants({ horizon: expanded, className }))}
+            data-active={active}
+            aria-current={active ? 'page' : undefined}
+            {...(asChild ? {} : { type: 'button' as const })}
+            className={railItemVariants({ horizon: expanded, className })}
             {...props}
         >
             {asChild && React.isValidElement(children)
@@ -120,7 +263,7 @@ const NavigationRailItem = React.memo(function NavigationRailItem({
     )
 })
 
-function NavigationRailContent({ className, children, ...props }: React.ComponentProps<'div'>) {
+function NavigationRailContent({ className, children, ...props }: React.HTMLAttributes<HTMLElement>) {
     const { variant, expanded, setExpanded, contained, setPortalContainer, ...ctx } = React.useContext(NavigationContext)
     const anchorRef = React.useRef<HTMLSpanElement>(null)
 
@@ -147,17 +290,18 @@ function NavigationRailContent({ className, children, ...props }: React.Componen
         <>
             <span ref={anchorRef} className='hidden' aria-hidden='true' />
             {variant !== 'hidden' && (
-                <div
+                <nav
                     data-slot='navigation-rail'
                     className={cn(
-                        'relative flex h-full flex-col pt-4 transition-all ease-out',
+                        'relative flex h-full flex-col pt-4 transition-[width]',
+                        SPRING,
                         expanded && variant === 'persistent' ? 'w-55' : 'w-22',
                         className,
                     )}
                     {...props}
                 >
                     <NavigationContext.Provider value={subContextValue}>{children}</NavigationContext.Provider>
-                </div>
+                </nav>
             )}
             {variant !== 'persistent' && (
                 <RailModalContent className={className} {...props}>
@@ -168,12 +312,10 @@ function NavigationRailContent({ className, children, ...props }: React.Componen
     )
 }
 
-function RailModalContent({ className, children, ...props }: React.ComponentProps<'div'>) {
+function RailModalContent({ className, children, ...props }: React.HTMLAttributes<HTMLElement>) {
     const { variant, expanded, setExpanded, portalContainer, ...ctx } = React.useContext(NavigationContext)
-
-    const close = () => {
-        setExpanded(false)
-    }
+    // Radix only returns focus to a Dialog.Trigger, so remember what opened the rail ourselves.
+    const returnFocusRef = React.useRef<HTMLElement | null>(null)
 
     const modalContextValue = React.useMemo(
         () => ({
@@ -187,16 +329,18 @@ function RailModalContent({ className, children, ...props }: React.ComponentProp
     )
 
     return (
-        <Dialog.Root open={expanded}>
+        <Dialog.Root open={expanded} onOpenChange={setExpanded}>
             <Dialog.Portal container={portalContainer}>
-                <Dialog.Overlay
-                    onClick={close}
-                    className={cn(
-                        'absolute inset-0 z-98 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
-                        variant === 'hidden' && 'bg-black/20',
-                    )}
-                />
+                <Dialog.Overlay className='absolute inset-0 z-98 bg-scrim/32 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0' />
                 <Dialog.Content
+                    aria-describedby={undefined}
+                    onOpenAutoFocus={() => {
+                        returnFocusRef.current = document.activeElement as HTMLElement | null
+                    }}
+                    onCloseAutoFocus={e => {
+                        e.preventDefault()
+                        returnFocusRef.current?.focus()
+                    }}
                     className={cn(
                         'absolute top-0 left-0 z-99 flex h-full w-55 flex-col rounded-r-2xl bg-surface-container pt-4 transition-all duration-300 ease-out outline-none',
                         expanded ? 'animate-in slide-in-from-left-100' : 'animate-out slide-out-to-left-100',
@@ -205,7 +349,7 @@ function RailModalContent({ className, children, ...props }: React.ComponentProp
                     )}
                     {...props}
                 >
-                    <Dialog.Title className='hidden'>expanded navigation</Dialog.Title>
+                    <Dialog.Title className='sr-only'>Navigation</Dialog.Title>
                     <NavigationContext.Provider value={modalContextValue}>{children}</NavigationContext.Provider>
                 </Dialog.Content>
             </Dialog.Portal>
@@ -232,11 +376,11 @@ const NavigationRailTrigger = React.memo(function NavigationRailTrigger({
     className,
     asChild = false,
     ...props
-}: React.ComponentProps<'div'> & { asChild?: boolean }) {
+}: React.ComponentProps<'button'> & { asChild?: boolean }) {
     const { expanded, setExpanded, variant, contained, setPortalContainer } = React.useContext(NavigationContext)
-    const triggerRef = React.useRef<HTMLDivElement>(null)
+    const triggerRef = React.useRef<HTMLButtonElement>(null)
 
-    const Comp = asChild ? Slot : 'div'
+    const Comp = asChild ? Slot : 'button'
 
     React.useLayoutEffect(() => {
         if (contained && variant === 'hidden' && triggerRef.current) {
@@ -248,6 +392,7 @@ const NavigationRailTrigger = React.memo(function NavigationRailTrigger({
         return (
             <Comp
                 ref={triggerRef}
+                aria-expanded={expanded}
                 onClick={e => {
                     setExpanded(prev => !prev)
                     onClick?.(e)
@@ -259,9 +404,12 @@ const NavigationRailTrigger = React.memo(function NavigationRailTrigger({
     }
 
     return (
-        <div
+        <button
+            type='button'
+            aria-expanded={expanded}
+            aria-label={expanded ? 'Collapse navigation' : 'Expand navigation'}
             className={cn(
-                'flex size-14 cursor-pointer rounded-full transition-colors hover:bg-on-surface-variant/8',
+                'flex size-14 cursor-pointer rounded-full text-on-surface-variant transition-colors outline-none hover:bg-on-surface-variant/8 focus-visible:bg-on-surface-variant/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-secondary focus-visible:outline-solid',
                 className,
             )}
             onClick={e => {
@@ -272,7 +420,7 @@ const NavigationRailTrigger = React.memo(function NavigationRailTrigger({
         >
             <Ripple />
             {expanded ? <MenuOpenIcon className='m-auto size-6' /> : <MenuIcon className='m-auto size-6' />}
-        </div>
+        </button>
     )
 })
 

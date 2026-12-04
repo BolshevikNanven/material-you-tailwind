@@ -440,10 +440,13 @@ export default function DashboardBlock() {
                 {/* Compact widths: navigation bar replaces the rail */}
                 <NavigationBar className='shrink-0 @3xl/app:hidden'>
                     {destinations.map(d => (
-                        <NavigationBarItem key={d.label} asChild active={nav === d.label} icon={<i className={d.icon} />}>
-                            <button type='button' onClick={() => setNav(d.label)}>
-                                {d.label}
-                            </button>
+                        <NavigationBarItem
+                            key={d.label}
+                            active={nav === d.label}
+                            icon={<i className={d.icon} />}
+                            onClick={() => setNav(d.label)}
+                        >
+                            {d.label}
                         </NavigationBarItem>
                     ))}
                 </NavigationBar>

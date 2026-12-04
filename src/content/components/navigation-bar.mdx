@@ -49,14 +49,20 @@ import { NavigationBar, NavigationBarItem } from '@/components/ui/navigation-bar
 
 ### NavigationBar
 
+Renders a `<nav>` and pads its bottom by the safe area inset. Use `layout='horizontal'` on medium windows (600dp and up) to place each label beside its icon.
+
 | Prop | type | default |
 | :--- | :--- | :--- |
-| wide | `boolean` | `false` |
+| layout | `'vertical' \| 'horizontal'` | `'vertical'` |
 
 ### NavigationBarItem
+
+Renders a `<button>`. Use `asChild` to render a link instead. The active item gets `aria-current="page"`.
 
 | Prop | type | default |
 | :--- | :--- | :--- |
 | active | `boolean` | `false` |
 | icon | `React.ReactNode` | |
+| activeIcon | `React.ReactNode` | `icon` |
+| badge | `React.ReactNode` | |
 | asChild | `boolean` | `false` |

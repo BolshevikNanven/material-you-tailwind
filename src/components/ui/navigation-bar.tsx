@@ -1,46 +1,131 @@
+'use client'
+
 import { cn } from '@/lib/utils'
 import { Slot } from '@radix-ui/react-slot'
 import { cva } from 'class-variance-authority'
 import React from 'react'
+import { Ripple } from './ripple'
+
+// MD3 Expressive default spatial spring (damping 0.9, stiffness 700), sampled as CSS linear().
+// Kept as a literal so Tailwind can see it.
+const SPRING =
+    'duration-320 ease-[linear(0,0.1,0.295,0.493,0.658,0.782,0.868,0.924,0.959,0.98,0.992,0.998,1,1.001,1.002,1.001,1)] motion-reduce:transition-none'
+
+export type NavigationBarLayout = 'vertical' | 'horizontal'
+
+const NavigationBarContext = React.createContext<{ layout: NavigationBarLayout }>({ layout: 'vertical' })
+
+const itemVariants = cva(
+    'group/navigation-bar-item relative flex cursor-pointer items-center justify-center gap-1 text-xs font-medium text-on-surface-variant outline-none select-none',
+    {
+        variants: {
+            layout: {
+                // Label under a 56x32 indicator, the item fills its share of the bar.
+                vertical: 'h-full min-w-0 flex-1 flex-col justify-start',
+                // Icon and label side by side inside a 40dp pill.
+                horizontal: 'mx-5 h-10 px-4',
+            },
+        },
+        defaultVariants: {
+            layout: 'vertical',
+        },
+    },
+)
+
+type NavigationBarItemProps = React.ComponentProps<'button'> & {
+    icon: React.ReactNode
+    /** Icon shown while the item is active, usually the filled version of `icon`. */
+    activeIcon?: React.ReactNode
+    /** A `<Badge />` anchored to the icon. */
+    badge?: React.ReactNode
+    active?: boolean
+    asChild?: boolean
+}
 
 function NavigationBarItem({
-    active,
+    active = false,
     icon,
+    activeIcon,
+    badge,
     className,
     asChild,
     children,
-}: React.ComponentProps<'div'> & { icon: React.ReactNode; active?: boolean; asChild?: boolean }) {
-    const Comp = asChild ? Slot : 'div'
+    ...props
+}: NavigationBarItemProps) {
+    const { layout } = React.useContext(NavigationBarContext)
+    const horizontal = layout === 'horizontal'
+    const Comp = asChild ? Slot : 'button'
+
+    // The active indicator, state layer, ripple and focus ring share one shape.
+    const shape = cn(
+        'absolute rounded-full',
+        horizontal ? 'inset-0' : 'top-0 left-1/2 h-8 w-14 -translate-x-1/2',
+    )
 
     const Adornments = (child: React.ReactNode) => (
         <>
             <span
-                data-slot='nav-bar-item-layer'
+                aria-hidden='true'
                 className={cn(
-                    'absolute rounded-full bg-secondary-container transition-all',
+                    shape,
+                    'bg-secondary-container transition-[scale]',
+                    SPRING,
                     active ? 'scale-x-100' : 'scale-x-0',
                 )}
             />
             <span
-                data-slot='nav-bar-item-icon'
+                aria-hidden='true'
                 className={cn(
-                    'flex items-center justify-center text-on-secondary-container transition-colors [&>:is(i,svg)]:size-6',
+                    shape,
+                    'group-focus-visible/navigation-bar-item:outline-3 group-focus-visible/navigation-bar-item:outline-offset-2 group-focus-visible/navigation-bar-item:outline-secondary group-focus-visible/navigation-bar-item:outline-solid',
+                    active
+                        ? 'group-hover/navigation-bar-item:bg-on-secondary-container/8 group-focus-visible/navigation-bar-item:bg-on-secondary-container/10 group-active/navigation-bar-item:bg-on-secondary-container/10'
+                        : 'group-hover/navigation-bar-item:bg-on-surface-variant/8 group-focus-visible/navigation-bar-item:bg-on-surface-variant/10 group-active/navigation-bar-item:bg-on-surface-variant/10',
+                )}
+            />
+            <Ripple className={cn(shape, active ? 'text-on-secondary-container' : 'text-on-surface-variant')} />
+            <span
+                data-slot='navigation-bar-item-icon'
+                className={cn(
+                    'relative z-10 flex shrink-0 items-center justify-center transition-colors [&>:is(i,svg)]:size-6',
+                    horizontal ? 'size-6' : 'h-8 w-14',
+                    active ? 'text-on-secondary-container' : 'text-on-surface-variant',
                 )}
             >
-                {icon}
+                {active && activeIcon ? activeIcon : icon}
+                {badge && (
+                    <span
+                        className={cn(
+                            'absolute flex',
+                            horizontal
+                                ? '-top-0.5 left-3 has-data-[size=sm]:top-0 has-data-[size=sm]:left-4.5'
+                                : 'top-0.5 left-7 has-data-[size=sm]:top-1 has-data-[size=sm]:left-8.5',
+                        )}
+                    >
+                        {badge}
+                    </span>
+                )}
             </span>
-            <div className='z-10 text-center'>{child}</div>
+            <span
+                data-slot='navigation-bar-item-label'
+                className={cn(
+                    'relative z-10 max-w-full truncate text-center transition-colors',
+                    active && (horizontal ? 'text-on-secondary-container' : 'text-secondary'),
+                )}
+            >
+                {child}
+            </span>
         </>
     )
 
     return (
         <Comp
-            data-slot='nav-bar-item'
-            data-active={!!active}
-            className={cn(
-                'relative flex cursor-pointer items-center justify-center gap-1 text-xs text-on-surface-variant transition-colors select-none',
-                className,
-            )}
+            data-slot='navigation-bar-item'
+            data-active={active}
+            aria-current={active ? 'page' : undefined}
+            {...(asChild ? {} : { type: 'button' as const })}
+            className={itemVariants({ layout, className })}
+            {...props}
         >
             {asChild && React.isValidElement(children)
                 ? React.cloneElement(children as React.ReactElement<React.PropsWithChildren>, {
@@ -51,33 +136,27 @@ function NavigationBarItem({
     )
 }
 
-const contentVariants = cva('flex h-full items-center justify-center', {
-    variants: {
-        horizon: {
-            true: [
-                'mx-auto w-fit',
-                '**:data-[slot=nav-bar-item]:mx-5 **:data-[slot=nav-bar-item]:h-10 **:data-[slot=nav-bar-item]:rounded-full **:data-[slot=nav-bar-item]:px-4',
-                '**:data-[slot=nav-bar-item]:hover:bg-on-secondary-container/8 **:data-[slot=nav-bar-item]:active:bg-on-secondary-container/10',
-                '**:data-[slot=nav-bar-item-layer]:inset-0',
-            ],
-            false: [
-                'w-full',
-                '**:data-[slot=nav-bar-item]:h-full **:data-[slot=nav-bar-item]:w-full **:data-[slot=nav-bar-item]:flex-col',
-                '**:data-[slot=nav-bar-item-icon]:h-8 **:data-[slot=nav-bar-item-icon]:w-14 **:data-[slot=nav-bar-item-icon]:rounded-2xl',
-                '**:data-[slot=nav-bar-item-layer]:top-0 **:data-[slot=nav-bar-item-layer]:h-8 **:data-[slot=nav-bar-item-layer]:w-14',
-                '**:data-[slot=nav-bar-item]:hover:*:data-[slot=nav-bar-item-icon]:bg-on-secondary-container/8 **:data-[slot=nav-bar-item]:active:*:data-[slot=nav-bar-item-icon]:bg-on-secondary-container/10',
-            ],
-        },
-    },
-    defaultVariants: {
-        horizon: false,
-    },
-})
-function NavigationBar({ wide, className, children }: React.ComponentProps<'div'> & { wide?: boolean }) {
+function NavigationBar({
+    layout = 'vertical',
+    className,
+    children,
+    ...props
+}: React.ComponentProps<'nav'> & { layout?: NavigationBarLayout }) {
+    const value = React.useMemo(() => ({ layout }), [layout])
+
     return (
-        <div data-slot='navigation-bar' data-state={!!wide} className={cn('h-16 bg-surface-container py-1.5', className)}>
-            <div className={cn(contentVariants({ horizon: !!wide, className }))}>{children}</div>
-        </div>
+        <NavigationBarContext.Provider value={value}>
+            <nav
+                data-slot='navigation-bar'
+                data-layout={layout}
+                className={cn('bg-surface-container pb-[env(safe-area-inset-bottom)]', className)}
+                {...props}
+            >
+                <div className={cn('flex h-16 items-center justify-center py-1.5', layout === 'horizontal' ? 'mx-auto w-fit' : 'w-full')}>
+                    {children}
+                </div>
+            </nav>
+        </NavigationBarContext.Provider>
     )
 }
 

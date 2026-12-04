@@ -29,11 +29,11 @@ function Badge({
     const Comp = asChild ? Slot : 'span'
 
     if (size === 'sm') {
-        return <span data-slot='badge' className={cn(badgeVariants({ size }), className)} {...props} />
+        return <span data-slot='badge' data-size='sm' className={cn(badgeVariants({ size }), className)} {...props} />
     }
 
     return (
-        <Comp data-slot='badge' className={cn(badgeVariants({ size }), className)} {...props}>
+        <Comp data-slot='badge' data-size='lg' className={cn(badgeVariants({ size }), className)} {...props}>
             {children}
         </Comp>
     )
